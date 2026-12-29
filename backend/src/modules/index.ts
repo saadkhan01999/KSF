@@ -25,3 +25,5 @@ import './directory.js';
 import './platform-accounts.js';
 import './platform-insights.js';
 import './cron.js';
+import './partners.js';
+import './platform-marketing.js';

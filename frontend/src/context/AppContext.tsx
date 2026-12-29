@@ -75,6 +75,8 @@ interface AppValue {
 
   /* the platform */
   isPlatform: boolean;
+  /** A marketing partner (2.12.0): the partner portal, no pharmacy, no plan. */
+  isMarketer: boolean;
   enterSupport: (pharmacyId: string) => Promise<void>;
   leaveSupport: () => Promise<void>;
 
@@ -170,13 +172,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refreshSubscription = useCallback(async () => {
     if (!supportPharmacy() && platformAccount(user)) return;
+    /* A marketing partner has no pharmacy, so no plan to read. */
+    if (user?.isMarketer) return;
     try {
       setSubscription(await api.get<SubscriptionState>('/billing/entitlements'));
     } catch {
       /* The last known answer stays. */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.isPlatformAdmin, user?.isPlatformStaff]);
+  }, [user?.isPlatformAdmin, user?.isPlatformStaff, user?.isMarketer]);
 
   const clearSession = useCallback(() => {
     setAccessToken(null);
@@ -379,12 +383,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const can = useCallback((permission: string) => permissions.has(permission), [permissions]);
   const canAny = useCallback((...list: string[]) => list.some((p) => permissions.has(p)), [permissions]);
   const isPlatform = platformAccount(user) && !user?.supportMode;
+  const isMarketer = !!user?.isMarketer;
 
   const setting = useCallback((key: string, fallback = '') => workspace?.settings?.[key] ?? fallback, [workspace]);
 
   const value = useMemo<AppValue>(() => ({
     user, loading, signIn, completeTwoFactor, adoptSession, signOut, refreshSession, endedBecause,
-    isPlatform, enterSupport, leaveSupport,
+    isPlatform, isMarketer, enterSupport, leaveSupport,
     can, canAny,
     subscription, hasFeature, refreshSubscription, live,
     workspace, refreshWorkspace, setting,
@@ -393,7 +398,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     stepUpOpen, resolveStepUp
   }), [
     user, loading, signIn, completeTwoFactor, adoptSession, signOut, refreshSession, endedBecause,
-    isPlatform, enterSupport, leaveSupport, can, canAny, subscription, hasFeature, refreshSubscription, live,
+    isPlatform, isMarketer, enterSupport, leaveSupport, can, canAny, subscription, hasFeature, refreshSubscription, live,
     workspace, refreshWorkspace, setting, toasts, toast, ok, fail, dismissToast, theme, setTheme, previewBrand,
     stepUpOpen, resolveStepUp
   ]);

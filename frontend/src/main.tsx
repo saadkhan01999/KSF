@@ -21,6 +21,7 @@ import './styles/accounts.css';
 import './styles/directory.css';
 import './styles/wallet.css';
 import './styles/insights.css';
+import './styles/partner.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

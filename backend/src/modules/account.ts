@@ -2,21 +2,24 @@
    Registration, password recovery, two-step sign-in, devices, sessions,
    privacy and the Security Centre.
    --------------------------------------------------------------------------
-   Registration is two steps: your details, then the code that proves the
-   address. Both are stored on the server against an HttpOnly cookie, so a
-   closed tab costs nothing. The password is hashed the moment it is chosen;
+   Registration is three steps: your details, the code that proves the
+   address, then the kind of account (2.12.0): a pharmacy owner's or a
+   marketing partner's. All three are kept on the server against an HttpOnly
+   cookie, so a closed tab costs nothing. The password is hashed the moment it is chosen;
    the draft never holds it. The step the browser claims to be on is never
    trusted — each endpoint checks the draft is really at that point.
 
-   The account exists the moment the code is accepted: a pharmacy with its
-   own Admin, its built-in roles, a main branch and the 15-day free trial. The
-   name, address and licences are asked for afterwards by the setup
-   checklist, where they can be skipped and returned to.
+   The account exists the moment the kind is chosen. A pharmacy owner gets a
+   pharmacy with its own Admin, its built-in roles, a main branch and the
+   15-day free trial; the name, address and licences are asked for by the
+   setup checklist, where they can be skipped and returned to. A marketer
+   gets a partner account, fills in a short profile, and waits for the
+   Super Admin's approval before their referral code works.
    ========================================================================== */
 
 import { env, BUSINESS, IS_PROD } from '../config/env.js';
 import { col, tx, s } from '../db/mongo.js';
-import type { Pharmacy, Registration, User } from '../db/types.js';
+import type { Partner, Pharmacy, Registration, User } from '../db/types.js';
 import { bad, conflict, HttpError, missing, tooMany } from '../core/errors.js';
 import { auditLog, logActivity, notify, securityEvent, verifyAuditChain } from '../core/trails.js';
 import {
@@ -39,6 +42,8 @@ import { claimReferral, completeReferral, referralPrices, referralSummary, valid
 import { installRoles } from './people.js';
 import { publicUser } from './auth.js';
 import { PHARMACY_ADMIN_ROLE } from '../domain/permissions.js';
+import { attributionFor, partnerByCode, partnerEvent, pharmacyRegistered } from '../services/partners.js';
+import { shortPartnerName } from '../domain/partners.js';
 
 const REG_COOKIE = 'ksf_reg';
 const REG_HOURS = 48;
@@ -68,6 +73,7 @@ async function draftView(draft: Registration | null) {
     firstName: payload.firstName ?? '', lastName: payload.lastName ?? '', mobile: payload.mobile ?? '',
     hasPassword: !!payload.passwordHash,
     referral: draft.referral_code ? { code: draft.referral_code, trialDays: trialLength(await trialPlan()), prices: await referralPrices() } : null,
+    partner: payload.partnerCode ? { code: payload.partnerCode, name: payload.partnerName ?? null } : null,
     expiresAt: draft.expires_at,
     pending: draft.email_verified ? null : await pendingCode(PURPOSES.EMAIL_VERIFY, draft.email ?? '')
   };
@@ -83,7 +89,10 @@ publicRoute('GET', '/api/v1/public/plans', async () => ({
 publicRoute('GET', '/api/v1/public/referral/:code', async (ctx) => {
   const limit = await hit(`ref:${ctx.ip}`, 30, 60_000);
   if (!limit.ok) tooMany('Too many referral checks. Please wait a moment.', limit.retryAfter);
-  return validateCode(ctx.params.code);
+  /* A marketing partner's code: the pharmacy joins on the normal trial and the partner is credited. */
+  const partner = await partnerByCode(ctx.params.code);
+  if (partner) return { valid: true, kind: 'partner', code: partner.code, partnerName: shortPartnerName(partner.name), trialDays: trialLength(await trialPlan()) };
+  return { kind: 'pharmacy', ...(await validateCode(ctx.params.code)) };
 });
 
 publicRoute('GET', '/api/v1/register/state', async (ctx) => ({ data: await draftView(await loadDraft(ctx)) }));
@@ -119,7 +128,10 @@ async function createPharmacyAccount(ctx: Ctx, draft: Registration) {
       city: 'Karachi', province: 'Sindh', country: 'Pakistan', currency: 'PKR', timezone: 'Asia/Karachi', gst_percent: 0,
       logo_initials: pharmacyName.slice(0, 3).toUpperCase(), status: 'active', pharmacy_type: 'retail',
       subscription_id: null, plan_key: null, owner_user_id: userId, device_limit_desktop: null, device_limit_mobile: null,
-      referred_by_code: draft.referral_code, created_at: at, updated_at: at
+      referred_by_code: draft.referral_code,
+      partner_id: payload.partnerId || null, partner_code: payload.partnerCode || null,
+      partner_source: payload.partnerId ? payload.partnerSource || 'manual' : null, partner_campaign: payload.partnerId ? payload.partnerCampaign || null : null,
+      created_at: at, updated_at: at
     };
     await col.pharmacies().insertOne(pharmacy, s());
     const roles = await installRoles(pharmacyId);
@@ -143,6 +155,10 @@ async function createPharmacyAccount(ctx: Ctx, draft: Registration) {
   if (payload.referralId) await completeReferral({ referralId: payload.referralId, pharmacyId, userId });
   const state = await subscriptionState(pharmacyId);
   await col.registrations().updateOne({ _id: draft.id }, { $set: { status: 'completed', pharmacy_id: pharmacyId, step: 3, updated_at: at } });
+  if (payload.partnerId) {
+    await pharmacyRegistered({ id: pharmacyId, name: pharmacyName, city: 'Karachi', phone: payload.mobile || null, email, partner_id: payload.partnerId })
+      .catch((error) => console.error('[KSF] partner attribution failed:', (error as Error).message));
+  }
 
   const loaded = await loadAuthUser(userId);
   const trail = { pharmacyId, user: loaded!.user, ip: ctx.ip, userAgent: ctx.userAgent };
@@ -166,7 +182,7 @@ async function createPharmacyAccount(ctx: Ctx, draft: Registration) {
 
   return {
     account: {
-      pharmacyId, pharmacyName, subscriptionId: state?.subscriptionId ?? null, plan: state?.plan, planName: state?.planName, trial: state?.trial ?? null
+      accountType: 'pharmacy', pharmacyId, pharmacyName, subscriptionId: state?.subscriptionId ?? null, plan: state?.plan, planName: state?.planName, trial: state?.trial ?? null
     },
     accessToken: access.token,
     accessTokenExpiresAt: access.expiresAt,
@@ -174,6 +190,84 @@ async function createPharmacyAccount(ctx: Ctx, draft: Registration) {
     subscription: state
   };
 }
+
+/**
+ * Turn a verified draft into a marketing partner's account and sign them in.
+ * They fill in their profile next; the Super Admin approves it, and only
+ * then does a referral code exist.
+ */
+async function createMarketerAccount(ctx: Ctx, draft: Registration) {
+  const payload = draft.payload as Record<string, string>;
+  const email = draft.email ?? '';
+  if (await col.users().findOne({ email }, { projection: { _id: 1 } })) conflict('An account already uses that email address. Please sign in instead.');
+  const at = nowIso();
+  const userId = uid('USR');
+  const partnerId = `PT-${randomUUID().slice(0, 8).toUpperCase()}`;
+  const fullName = `${payload.firstName ?? ''} ${payload.lastName ?? ''}`.trim();
+
+  await tx(async () => {
+    const user: User = {
+      _id: userId, id: userId, pharmacy_id: null, branch_id: null, role_id: null, is_marketer: 1, job_title: 'Marketing partner',
+      full_name: fullName, email, phone: payload.mobile || null, cnic: null, pharmacist_reg_no: null,
+      password_hash: payload.passwordHash, password_changed_at: at, must_change_password: 0, status: 'active',
+      failed_attempts: 0, locked_until: null, last_login_at: at, email_verified_at: at, totp_secret: null, totp_enabled: 0,
+      totp_confirmed_at: null, recovery_generated_at: null, is_owner: 0, theme: null, created_at: at, updated_at: at
+    };
+    const partner: Partner = {
+      _id: partnerId, id: partnerId, user_id: userId, name: fullName, email, phone: payload.mobile || null, city: null, territory: null,
+      cnic: null, experience: null, status: 'profile', code: null, monthly_target: 10, rate_override: 0, marketing_spend_paisa: 0,
+      payout_methods: [], agreed_at: null, training: {}, training_completed_at: null, submitted_at: null, approved_at: null, approved_by: null,
+      status_reason: null, created_by: null, created_at: at, updated_at: at
+    };
+    await col.users().insertOne(user, s());
+    await col.partners().insertOne(partner, s());
+  });
+  /* A pharmacy's referral code means nothing for a partner account: let it go. */
+  if (payload.referralId) {
+    await col.referrals().updateOne({ _id: payload.referralId }, { $set: { status: 'rejected', reject_reason: 'marketer account', updated_at: at } });
+  }
+  await col.registrations().updateOne({ _id: draft.id }, { $set: { status: 'completed', step: 3, updated_at: at } });
+  await securityEvent({ userId, emailHint: email, type: 'account.created', ip: ctx.ip, userAgent: ctx.userAgent, detail: 'marketing partner' });
+  await partnerEvent({ partnerId, kind: 'registered', summary: `${fullName} signed up as a marketing partner`, actorName: fullName });
+  sendMail({
+    to: email, subject: 'Welcome to the KSF partner programme',
+    text: `Assalam-o-alaikum ${payload.firstName},\n\nYour KSF marketing partner account is ready. One more step: sign in and complete your profile (your area and where your commission is paid). KSF reviews it, and your referral dashboard opens once it is approved.\n\n${env.PUBLIC_APP_URL}/partner\n\nKSF`
+  }).catch((error) => console.warn('[KSF] partner welcome e-mail failed:', (error as Error).message));
+
+  const loaded = await loadAuthUser(userId);
+  const registration = await registerDevice({ pharmacyId: null, userId, userAgent: ctx.userAgent, ip: ctx.ip, existingCookie: ctx.cookies?.[env.DEVICE_COOKIE_NAME] });
+  const { session, refreshToken } = await createSession({ userId, deviceId: registration.ok ? registration.device.id : null, ip: ctx.ip, userAgent: ctx.userAgent });
+  const access = signAccessToken(session, null);
+  ctx.setCookie.push(refreshCookie(refreshToken));
+  if (registration.ok && registration.cookie !== ctx.cookies?.[env.DEVICE_COOKIE_NAME]) ctx.setCookie.push(deviceCookie(registration.cookie));
+  ctx.setCookie.push(`${REG_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  return {
+    account: { accountType: 'marketer', partnerId, partnerStatus: 'profile' },
+    accessToken: access.token, accessTokenExpiresAt: access.expiresAt,
+    user: await publicUser(loaded!.user, loaded!.permissions), subscription: null
+  };
+}
+
+const ACCOUNT_TYPES = ['pharmacy', 'marketer'] as const;
+
+/** Step 3: the kind of account, chosen once. Creates it and signs the person in. */
+async function finishRegistration(ctx: Ctx, draft: Registration, rawType: unknown) {
+  const accountType = toStr(rawType, 20) as (typeof ACCOUNT_TYPES)[number];
+  if (!ACCOUNT_TYPES.includes(accountType)) bad('Choose Pharmacy Owner or Marketer.', 'accountType');
+  const created = accountType === 'marketer' ? await createMarketerAccount(ctx, draft) : await createPharmacyAccount(ctx, draft);
+  return {
+    data: created.account, accessToken: created.accessToken, accessTokenExpiresAt: created.accessTokenExpiresAt,
+    user: created.user, subscription: created.subscription,
+    message: accountType === 'marketer' ? 'Your partner account is ready. Complete your profile next.' : 'Your account is ready.', __status: 201
+  };
+}
+
+publicRoute('POST', '/api/v1/register/account-type', async (ctx) => {
+  const draft = await loadDraft(ctx);
+  if (!draft) return bad('That registration has expired. Please start again.');
+  if (!draft.email_verified) bad('Confirm your e-mail address first.');
+  return finishRegistration(ctx, draft, ctx.body.accountType);
+});
 
 publicRoute('POST', '/api/v1/register/start', async (ctx) => {
   const limit = await peek(`reg:${ctx.ip}`, env.REGISTER_MAX_PER_IP);
@@ -208,10 +302,26 @@ publicRoute('POST', '/api/v1/register/start', async (ctx) => {
   await hit(`reg:${ctx.ip}`, env.REGISTER_MAX_PER_IP, 3_600_000);
 
   if (referral) {
-    const claim = await claimReferral({ code: referral, email, ip: ctx.ip, name: `${firstName} ${lastName}` });
-    await col.registrations().updateOne({ _id: id }, claim.ok
-      ? { $set: { payload: { ...base, referralId: claim.referralId! } } }
-      : { $set: { referral_code: null, payload: { ...base, referralProblem: claim.reason ?? '' } } });
+    /* A marketing partner's code first, then a pharmacy's referral code. */
+    const attribution = await attributionFor({ code: referral, email, mobile, source: ctx.body.source, campaign: ctx.body.campaign });
+    if (attribution && 'blocked' in attribution) {
+      await col.registrations().updateOne({ _id: id }, { $set: { referral_code: null, payload: { ...base, referralProblem: 'You cannot use your own partner code.' } } });
+    } else if (attribution) {
+      await col.registrations().updateOne({ _id: id }, {
+        $set: {
+          referral_code: null,
+          payload: {
+            ...base, partnerId: attribution.partner.id, partnerCode: attribution.partner.code ?? referral, partnerName: shortPartnerName(attribution.partner.name),
+            partnerSource: attribution.source, ...(attribution.campaign ? { partnerCampaign: attribution.campaign } : {})
+          }
+        }
+      });
+    } else {
+      const claim = await claimReferral({ code: referral, email, ip: ctx.ip, name: `${firstName} ${lastName}` });
+      await col.registrations().updateOne({ _id: id }, claim.ok
+        ? { $set: { payload: { ...base, referralId: claim.referralId! } } }
+        : { $set: { referral_code: null, payload: { ...base, referralProblem: claim.reason ?? '' } } });
+    }
   }
 
   let issuedCode: string | null = null;
@@ -239,7 +349,7 @@ publicRoute('POST', '/api/v1/register/start', async (ctx) => {
 publicRoute('POST', '/api/v1/register/verify-email', async (ctx) => {
   const draft = await loadDraft(ctx);
   if (!draft) return bad('That registration has expired. Please start again.');
-  if (draft.email_verified) bad('That address is already confirmed. Please sign in.');
+  if (draft.email_verified) bad('That address is already confirmed. Choose your account type to finish.');
   const limit = await hit(`otp:${draft.email}`, 12, 15 * 60_000);
   if (!limit.ok) tooMany('Too many attempts. Please wait a few minutes.', limit.retryAfter);
 
@@ -254,11 +364,10 @@ publicRoute('POST', '/api/v1/register/verify-email', async (ctx) => {
   await col.registrations().updateOne({ _id: draft.id }, { $set: { step: 3, email_verified: 1, verified_at: nowIso(), updated_at: nowIso() } });
   await securityEvent({ emailHint: draft.email, type: 'register.verified', ip: ctx.ip, userAgent: ctx.userAgent });
 
-  const created = await createPharmacyAccount(ctx, { ...draft, email_verified: 1 });
-  return {
-    data: created.account, accessToken: created.accessToken, accessTokenExpiresAt: created.accessTokenExpiresAt,
-    user: created.user, subscription: created.subscription, message: 'Your account is ready.', __status: 201
-  };
+  /* The kind of account can come with the code (one step), or next (step 3). */
+  if (ctx.body.accountType) return finishRegistration(ctx, { ...draft, email_verified: 1, step: 3 }, ctx.body.accountType);
+  const fresh = await col.registrations().findOne({ _id: draft.id });
+  return { data: await draftView(fresh), message: 'E-mail confirmed. One last step: choose your account type.' };
 });
 
 publicRoute('POST', '/api/v1/register/resend', async (ctx) => {

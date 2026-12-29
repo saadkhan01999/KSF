@@ -567,6 +567,9 @@ export async function recordPayment(input: {
   if (recorded.payment?.status === 'succeeded') {
     await sendReceipt(recorded.payment);
     if (plan) await closeFinalCycle(input.pharmacyId, subscription.id, plan);
+    /* A marketing partner brought this pharmacy in: its first payment earns them a commission. */
+    const { creditCommission } = await import('./partners.js');
+    await creditCommission(recorded.payment).catch((error: Error) => console.error(`[KSF] partner commission failed for ${recorded.payment!.id}: ${error.message}`));
   }
   return recorded;
 }

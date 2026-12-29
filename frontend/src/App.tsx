@@ -1,8 +1,9 @@
 /* Routing and route-level authorisation.
 
-   Three trees: the public website for anyone signed out, the platform
-   console for the Super Admin, and the pharmacy workspace for everybody else
-   — and for the Super Admin while working inside a pharmacy. The server
+   Four trees: the public website for anyone signed out, the platform
+   console for the Super Admin, the partner portal for a marketing partner
+   (2.12.0), and the pharmacy workspace for everybody else — and for the
+   Super Admin while working inside a pharmacy. The server
    checks every request again; these guards only keep the screen honest.
    `useViewMode` switches scroll ownership: the website scrolls as a page,
    the workspace is a fixed shell that scrolls internally. */
@@ -17,6 +18,7 @@ import { StepUpDialog } from './components/account-ui';
 import { useViewMode } from './hooks/useParallax';
 import { useHomeRoute } from './hooks/useHomeRoute';
 import { useSiteVisits } from './services/visits';
+import { PartnerProvider, usePartner } from './context/PartnerContext';
 
 /* Public pages. Each is its own chunk, so a signed-in cashier at a till
    never downloads the marketing site. */
@@ -70,13 +72,39 @@ const Plans = lazy(() => import('./pages/platform/Plans'));
 const HelpQueue = lazy(() => import('./pages/platform/HelpQueue'));
 const PlatformActivity = lazy(() => import('./pages/platform/PlatformActivity'));
 const Team = lazy(() => import('./pages/platform/Team'));
+/* The marketing partner programme (2.12.0): the Super Admin's side. */
+const MarketingOverview = lazy(() => import('./pages/platform/marketing/Overview'));
+const MarketingPartners = lazy(() => import('./pages/platform/marketing/Partners'));
+const MarketingPolicy = lazy(() => import('./pages/platform/marketing/Policy'));
+const MarketingLedger = lazy(() => import('./pages/platform/marketing/Ledger'));
+const MarketingWithdrawals = lazy(() => import('./pages/platform/marketing/Withdrawals'));
+const MarketingReviews = lazy(() => import('./pages/platform/marketing/Reviews'));
+const MarketingResources = lazy(() => import('./pages/platform/marketing/Resources'));
+/* ...and the partner's portal. */
+const PartnerProfile = lazy(() => import('./pages/partner/Profile'));
+const PartnerOverview = lazy(() => import('./pages/partner/Overview'));
+const PartnerAnalytics = lazy(() => import('./pages/partner/Analytics'));
+const PartnerLeads = lazy(() => import('./pages/partner/Leads'));
+const PartnerReferrals = lazy(() => import('./pages/partner/Referrals'));
+const PartnerFollowUps = lazy(() => import('./pages/partner/FollowUps'));
+const PartnerCampaigns = lazy(() => import('./pages/partner/Campaigns'));
+const PartnerCommissions = lazy(() => import('./pages/partner/Commissions'));
+const PartnerWallet = lazy(() => import('./pages/partner/Wallet'));
+const PartnerPayouts = lazy(() => import('./pages/partner/Payouts'));
+const PartnerTargets = lazy(() => import('./pages/partner/Targets'));
+const PartnerLeaderboard = lazy(() => import('./pages/partner/Leaderboard'));
+const PartnerMaterials = lazy(() => import('./pages/partner/Materials'));
+const PartnerAssistant = lazy(() => import('./pages/partner/Assistant'));
+const PartnerTraining = lazy(() => import('./pages/partner/Training'));
+const PartnerAccount = lazy(() => import('./pages/partner/PartnerAccount'));
 
 function Guard({ permission, children }: { permission?: string; children: React.ReactNode }) {
   const { can, isPlatform } = useApp();
   const navigate = useNavigate();
   const home = useHomeRoute();
 
-  if (permission && !can(permission)) {
+  /* "a|b": either permission opens the screen. */
+  if (permission && !permission.split('|').some((key) => can(key))) {
     return (
       <EmptyState
         icon={<ShieldAlert size={28} />}
@@ -91,8 +119,64 @@ function Guard({ permission, children }: { permission?: string; children: React.
   return <>{children}</>;
 }
 
+/* A marketing partner's portal. Until KSF approves them they have their
+   profile, their notices and their account, nothing else. */
+function PartnerRoutes() {
+  const { me, loading, reload } = usePartner();
+  const location = useLocation();
+  if (loading && !me) return <PageLoader message="Opening your partner portal…" />;
+  if (!me) {
+    return (
+      <EmptyState
+        title="Your partner profile could not be loaded"
+        message="Check your connection and try again."
+        action={<Button variant="primary" onClick={() => { void reload(); }}>Try again</Button>}
+      />
+    );
+  }
+  const open = me.data.status === 'active' || me.data.status === 'suspended';
+  if (!open) {
+    return (
+      <Routes location={location}>
+        <Route path="/partner" element={<PartnerProfile />} />
+        <Route path="/partner/notifications" element={<Notifications />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="*" element={<Navigate to="/partner" replace />} />
+      </Routes>
+    );
+  }
+  return (
+    <Routes location={location}>
+      <Route path="/partner" element={<PartnerOverview />} />
+      <Route path="/partner/analytics" element={<PartnerAnalytics />} />
+      <Route path="/partner/leads" element={<PartnerLeads />} />
+      <Route path="/partner/referrals" element={<PartnerReferrals />} />
+      <Route path="/partner/follow-ups" element={<PartnerFollowUps />} />
+      <Route path="/partner/campaigns" element={<PartnerCampaigns />} />
+      <Route path="/partner/commissions" element={<PartnerCommissions />} />
+      <Route path="/partner/wallet" element={<PartnerWallet />} />
+      <Route path="/partner/payouts" element={<PartnerPayouts />} />
+      <Route path="/partner/targets" element={<PartnerTargets />} />
+      <Route path="/partner/leaderboard" element={<PartnerLeaderboard />} />
+      <Route path="/partner/materials" element={<PartnerMaterials />} />
+      <Route path="/partner/assistant" element={<PartnerAssistant />} />
+      <Route path="/partner/training" element={<PartnerTraining />} />
+      <Route path="/partner/notifications" element={<Notifications />} />
+      <Route path="/partner/account" element={<PartnerAccount />} />
+      <Route path="/account" element={<Account />} />
+      <Route path="*" element={<Navigate to="/partner" replace />} />
+    </Routes>
+  );
+}
+
 function Protected() {
-  const { user, isPlatform } = useApp();
+  const { isMarketer } = useApp();
+  /* The partner's profile is read once, for the menu and every portal screen. */
+  return isMarketer ? <PartnerProvider><ProtectedShell /></PartnerProvider> : <ProtectedShell />;
+}
+
+function ProtectedShell() {
+  const { user, isPlatform, isMarketer } = useApp();
   const home = useHomeRoute();
   const location = useLocation();
   useViewMode('app');
@@ -108,7 +192,7 @@ function Protected() {
         onFail={() => undefined}
       />
       <Suspense fallback={<PageLoader />}>
-        {isPlatform ? (
+        {isMarketer ? <PartnerRoutes /> : isPlatform ? (
           <Routes location={location}>
             <Route path="/platform" element={<Guard permission="platform.overview"><PlatformOverview /></Guard>} />
             <Route path="/platform/analytics" element={<Guard permission="platform.overview"><PlatformAnalytics /></Guard>} />
@@ -122,6 +206,14 @@ function Protected() {
             <Route path="/platform/plans" element={<Guard permission="platform.plans.manage"><Plans /></Guard>} />
             <Route path="/platform/team" element={<Guard permission="platform.team.manage"><Team /></Guard>} />
             <Route path="/platform/activity" element={<Guard permission="platform.activity"><PlatformActivity /></Guard>} />
+            <Route path="/platform/marketing" element={<Guard permission="platform.marketing.view"><MarketingOverview /></Guard>} />
+            <Route path="/platform/marketing/partners" element={<Guard permission="platform.marketing.view"><MarketingPartners /></Guard>} />
+            <Route path="/platform/marketing/partners/:id" element={<Guard permission="platform.marketing.view"><MarketingPartners /></Guard>} />
+            <Route path="/platform/marketing/policy" element={<Guard permission="platform.marketing.view|platform.finance.view"><MarketingPolicy /></Guard>} />
+            <Route path="/platform/marketing/ledger" element={<Guard permission="platform.marketing.view|platform.finance.view"><MarketingLedger /></Guard>} />
+            <Route path="/platform/marketing/withdrawals" element={<Guard permission="platform.marketing.view|platform.finance.view"><MarketingWithdrawals /></Guard>} />
+            <Route path="/platform/marketing/reviews" element={<Guard permission="platform.marketing.view"><MarketingReviews /></Guard>} />
+            <Route path="/platform/marketing/resources" element={<Guard permission="platform.marketing.view"><MarketingResources /></Guard>} />
             <Route path="/platform/directory" element={<MedicineDirectory />} />
             <Route path="/platform/directory/:id" element={<MedicineDirectory />} />
             <Route path="/platform/notifications" element={<Notifications />} />
@@ -240,7 +332,7 @@ export default function App() {
       '/privacy': 'Privacy', '/terms': 'Terms of service',
       '/refunds': 'Refunds and cancellation', '/support': 'Support',
       '/day-close': 'Close the Day',
-      '/register': 'Create your pharmacy account', '/forgot-password': 'Forgotten password',
+      '/register': 'Create your account', '/forgot-password': 'Forgotten password',
       '/dashboard': 'Dashboard', '/pos': 'New Sale', '/sales': 'Sales History',
       '/messages': 'Messages',
       '/medicines': 'Medicines', '/categories': 'Categories', '/inventory': 'Inventory',
@@ -252,7 +344,15 @@ export default function App() {
       '/login': 'Sign in', '/setup': 'Finish setting up', '/account': 'My account',
       '/platform': 'Platform overview', '/platform/pharmacies': 'Pharmacies', '/platform/support': 'Support desk',
       '/platform/help': 'People who need help', '/platform/income': 'Income', '/platform/accounts': 'Accounts', '/platform/plans': 'Plans',
-      '/platform/activity': 'Activity', '/platform/notifications': 'Notifications'
+      '/platform/activity': 'Activity', '/platform/notifications': 'Notifications',
+      '/platform/marketing': 'Marketing overview', '/platform/marketing/partners': 'Partners', '/platform/marketing/policy': 'Commission policy',
+      '/platform/marketing/ledger': 'Payment ledger', '/platform/marketing/withdrawals': 'Withdrawals', '/platform/marketing/reviews': 'Risk reviews',
+      '/platform/marketing/resources': 'Resources',
+      '/partner': 'Partner overview', '/partner/analytics': 'Analytics', '/partner/leads': 'Leads', '/partner/referrals': 'My referrals',
+      '/partner/follow-ups': 'Follow-ups', '/partner/campaigns': 'Campaigns', '/partner/commissions': 'Commissions', '/partner/wallet': 'Wallet',
+      '/partner/payouts': 'Payouts', '/partner/targets': 'Targets & bonuses', '/partner/leaderboard': 'Leaderboard',
+      '/partner/materials': 'Marketing materials', '/partner/assistant': 'Assistant', '/partner/training': 'Training centre',
+      '/partner/notifications': 'Notifications', '/partner/account': 'My account'
     };
     const name = titles[location.pathname]
       ?? (location.pathname.startsWith('/support') ? 'Help & Support'

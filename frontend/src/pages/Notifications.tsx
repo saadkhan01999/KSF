@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell, BellOff, CheckCheck, PackageX, CalendarClock, Truck, UserPlus,
-  Info, AlertTriangle, RefreshCw, CircleAlert, LifeBuoy
+  Info, AlertTriangle, RefreshCw, CircleAlert, LifeBuoy, Megaphone
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useApiData, useAction } from '../hooks/useApi';
@@ -31,7 +31,9 @@ const ICONS: Record<string, React.ReactNode> = {
   purchase: <Truck size={18} />,
   staff: <UserPlus size={18} />,
   system: <Info size={18} />,
-  support: <LifeBuoy size={18} />
+  support: <LifeBuoy size={18} />,
+  partner: <Megaphone size={18} />,
+  marketing: <Megaphone size={18} />
 };
 
 const TONES: Record<string, { bg: string; fg: string }> = {
@@ -42,11 +44,13 @@ const TONES: Record<string, { bg: string; fg: string }> = {
 };
 
 export default function Notifications() {
-  const { ok, refreshWorkspace, isPlatform } = useApp();
+  const { ok, refreshWorkspace, isPlatform: platformConsole, isMarketer } = useApp();
+  /* A marketing partner's notices are their own, read like the platform's: one list, filtered here. */
+  const isPlatform = platformConsole || isMarketer;
   const { busy, run } = useAction();
   const navigate = useNavigate();
   /* The Super Admin's notices belong to the platform, not to a pharmacy. */
-  const base = isPlatform ? '/platform/notifications' : '/notifications';
+  const base = isMarketer ? '/partner/notifications' : isPlatform ? '/platform/notifications' : '/notifications';
 
   const [filter, setFilter] = useState('all');
   const { data, loading, reload } = useApiData<NotificationResponse>(isPlatform ? base : `${base}?filter=${filter}`, [filter, base]);
@@ -81,7 +85,9 @@ export default function Notifications() {
         <div>
           <h1>Notifications</h1>
           <p className="sub">
-            {isPlatform
+            {isMarketer
+              ? 'Approvals, pharmacies that registered with your code, commissions and payouts.'
+              : isPlatform
               ? 'What happened across the platform — support requests, sign-ups and payments that need you.'
               : 'Things KSF thinks you should know about — mostly stock running low and batches nearing expiry.'}
           </p>
@@ -110,7 +116,12 @@ export default function Notifications() {
       <Tabs
         value={filter}
         onChange={setFilter}
-        tabs={isPlatform
+        tabs={isMarketer
+          ? [
+            { value: 'all', label: 'Everything', count: counts?.total },
+            { value: 'unread', label: 'Unread', count: counts?.unread }
+          ]
+          : isPlatform
           ? [
             { value: 'all', label: 'Everything', count: counts?.total },
             { value: 'unread', label: 'Unread', count: counts?.unread },
@@ -137,7 +148,9 @@ export default function Notifications() {
                 title={filter === 'unread' ? 'Nothing unread' : 'Nothing to report'}
                 message={filter === 'unread'
                   ? 'You are completely up to date.'
-                  : 'KSF has not flagged anything. Stock levels and expiry dates all look healthy.'}
+                  : isMarketer
+                    ? 'Registrations, commissions and payout news will appear here.'
+                    : 'KSF has not flagged anything. Stock levels and expiry dates all look healthy.'}
               />
             )
             : (

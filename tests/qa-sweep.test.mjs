@@ -3,8 +3,9 @@
 
    Each GET route the server registers is called by: nobody signed in; the
    pharmacy Admin, a Regional Manager, a Branch Manager, a Pharmacist, a
-   Cashier and an Accountant (a role the Admin made); the Super Admin; and a
-   member of each of the Super Admin's team roles. For every call:
+   Cashier and an Accountant (a role the Admin made); the Super Admin; a
+   member of each of the Super Admin's team roles; and an approved marketing
+   partner (2.12.0). For every call:
 
      - the server never fails (no 5xx);
      - somebody whose role allows the route is let in (not 401 or 403);
@@ -82,6 +83,10 @@ describe('every screen, for every kind of person', { skip }, () => {
       people[`platform:${template.key}`] = member;
       teamPerms[`platform:${template.key}`] = new Set(template.permissions);
     }
+    /* A marketing partner the Super Admin added: approved, so every portal screen answers. */
+    ids.partner = (await admin.post('/api/v1/platform/marketing/partners', { name: 'Sana Partner', territory: 'Karachi', email: 'partner@sweep.test', password: TEST_PASSWORD }, 201)).data.id;
+    people['partner:marketer'] = new Client(server.base);
+    await people['partner:marketer'].signIn('partner@sweep.test', TEST_PASSWORD);
     people.anonymous = new Client(server.base);
     ids.pharmacy = khan.pharmacyId;
     ids.directory = (await admin.get('/api/v1/medicine-directory')).data?.[0]?.id ?? 'none';
@@ -95,6 +100,7 @@ describe('every screen, for every kind of person', { skip }, () => {
     const { platformAllows } = await import('../backend/src/domain/platform.ts');
     const fill = (path) => path
       .replace('/platform/pharmacies/:id', `/platform/pharmacies/${ids.pharmacy}`)
+      .replace('/platform/marketing/partners/:id', `/platform/marketing/partners/${ids.partner}`)
       .replace('/platform/support/tickets/:id', `/platform/support/tickets/${ids.ticket}`)
       .replace('/medicine-directory/:id', `/medicine-directory/${ids.directory}`)
       .replace('/medicines/:id', `/medicines/${ids.medicine}`)
@@ -122,6 +128,7 @@ describe('every screen, for every kind of person', { skip }, () => {
         if (route.access === 'public') allowed = true;
         else if (who === 'anonymous') allowed = false;
         else if (route.access === 'account') allowed = true;
+        else if (route.access === 'partner') allowed = who === 'partner:marketer';
         else if (route.access === 'pharmacy') allowed = who.startsWith('pharmacy:') && (!route.permission || who === 'pharmacy:admin' || pharmacyPerms[who].has(route.permission));
         else allowed = who === 'platform:super-admin' || (who.startsWith('platform:') && platformAllows({ isPlatformAdmin: false, isPlatformStaff: true, platformPermissions: teamPerms[who] }, route.platform));
         const needs = route.permission ?? JSON.stringify(route.platform) ?? route.access;

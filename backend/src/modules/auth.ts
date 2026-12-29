@@ -53,6 +53,7 @@ export async function publicUser(user: AuthUser, permissions: Set<string>, extra
     pharmacistRegNo: user.pharmacist_reg_no, roleKey: user.role_key, roleName: user.role_name, roleLevel: user.role_level,
     branchId: user.branch_id, branchName: branch?.name ?? null, pharmacyId, pharmacyName: pharmacy?.name ?? null,
     status: user.status, isOwner: !!user.is_owner, isPlatformAdmin: !!user.is_platform_admin, isPlatformStaff: !!user.is_platform_staff,
+    isMarketer: !!user.is_marketer && !user.is_platform_admin && !user.is_platform_staff,
     jobTitle: user.job_title ?? null, avatarUrl: avatarUrl(user.avatar_id), supportMode: !!extra.supportMode,
     mustChangePassword: !!user.must_change_password, emailVerified: !!user.email_verified_at,
     twoFactorEnabled: !!user.totp_enabled, lastLoginAt: user.last_login_at, theme: user.theme ?? null,

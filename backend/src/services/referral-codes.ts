@@ -64,11 +64,14 @@ export async function issueReferralCode(input: { pharmacyId: string; code?: unkn
   const stem = codeStem(pharmacy.name);
   let code = wanted;
   if (code) {
-    if (await col.referralCodes().findOne({ code })) throw new HttpError(409, `${code} is already taken. Choose another.`);
+    if (await col.referralCodes().findOne({ code }) || await col.partners().findOne({ code }, { projection: { _id: 1 } })) {
+      throw new HttpError(409, `${code} is already taken. Choose another.`);
+    }
   } else {
     for (let attempt = 0; attempt < 40 && !code; attempt += 1) {
       const candidate = `${stem}-${attempt < 25 ? randomInt(100, 1000) : randomInt(1000, 10000)}`;
-      if (!await col.referralCodes().findOne({ code: candidate })) code = candidate;
+      /* Free among pharmacy codes and marketing partners' codes alike. */
+      if (!await col.referralCodes().findOne({ code: candidate }) && !await col.partners().findOne({ code: candidate }, { projection: { _id: 1 } })) code = candidate;
     }
     if (!code) throw new HttpError(409, 'Could not find a free code just now. Try again.');
   }

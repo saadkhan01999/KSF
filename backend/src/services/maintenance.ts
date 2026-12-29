@@ -43,5 +43,10 @@ export async function runMaintenance(): Promise<MaintenanceSummary> {
   });
   await step('sessions', async () => { await pruneSessions(); });
   await step('codes', async () => { await pruneCodes(); });
+  /* Partner commissions past their hold become available; finished months earn their bonus. */
+  await step('partners', async () => {
+    const { settle } = await import('./partners.js');
+    await settle();
+  });
   return summary;
 }

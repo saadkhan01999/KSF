@@ -60,7 +60,7 @@ describe('the Subscription wallet and the platform analytics', { skip }, () => {
       assert.equal(mine.referrals[0].name, 'Shifa Ahmed');
       assert.deepEqual([mine.referrals[0].registration, mine.referrals[0].extension], ['Invited', 'waiting']);
 
-      const reply = await starter.post('/api/v1/register/verify-email', { code: await codeFor(starter, 'shifa@wallet.test') }, 201);
+      const reply = await starter.post('/api/v1/register/verify-email', { code: await codeFor(starter, 'shifa@wallet.test'), accountType: 'pharmacy' }, 201);
       starter.token = reply.accessToken;
       invited = { client: starter, pharmacyId: reply.data.pharmacyId };
       mine = (await referrer.client.get('/api/v1/billing')).referrals;

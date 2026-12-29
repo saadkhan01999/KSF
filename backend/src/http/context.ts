@@ -29,6 +29,8 @@ export interface Ctx {
   platformPermissions: Set<string>;
   /** The Super Admin, or a team member, acting inside one pharmacy. */
   supportMode: boolean;
+  /** A marketing partner (2.12.0): no pharmacy, no platform role. */
+  isMarketer: boolean;
 
   can(permission: string): boolean;
   require(permission: string): void;

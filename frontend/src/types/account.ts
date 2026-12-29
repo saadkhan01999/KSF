@@ -290,6 +290,8 @@ export interface RegistrationState {
   mobile?: string;
   hasPassword?: boolean;
   referral?: { code: string; trialDays: number } | null;
+  /** A marketing partner's code (2.12.0): who invited them. */
+  partner?: { code: string; name: string | null } | null;
   expiresAt?: string;
   pending?: {
     expiresAt: string;
@@ -340,6 +342,9 @@ export interface SetupState {
 
 export interface ReferralCheck {
   valid: boolean;
+  /** A pharmacy's referral code, or a marketing partner's (2.12.0). */
+  kind?: 'pharmacy' | 'partner';
+  partnerName?: string;
   code?: string;
   pharmacyName?: string;
   trialDays?: number;

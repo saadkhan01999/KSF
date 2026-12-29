@@ -32,7 +32,7 @@ describe('the price sheet: Starter, Monthly and Yearly', { skip }, () => {
   const registerWithCode = async (firstName, email, referralCode) => {
     const client = new Client(server.base);
     await client.post('/api/v1/register/start', { firstName, lastName: 'Test', email, password: TEST_PASSWORD, mobile: '0300 1234567', referralCode });
-    const reply = await client.post('/api/v1/register/verify-email', { code: await codeFor(client, email) }, 201);
+    const reply = await client.post('/api/v1/register/verify-email', { code: await codeFor(client, email), accountType: 'pharmacy' }, 201);
     client.token = reply.accessToken;
     return { client, pharmacyId: reply.data.pharmacyId };
   };

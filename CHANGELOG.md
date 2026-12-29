@@ -3,6 +3,94 @@
 All notable changes to KSF Pharmacy Management System. Dates are in
 Pakistan Standard Time.
 
+## [2.12.0] — 2026-12-29
+
+The marketing partner programme: people who bring pharmacies to KSF sign
+up as marketers, are approved by KSF, share their own referral code, and
+earn commission on each pharmacy's first paid subscription — with a portal
+of their own, and Marketing and Finance screens for the Super Admin.
+
+### Sign-up: choose the account type
+- **Step 3 of creating an account** asks what it is for: **Pharmacy owner**
+  (the pharmacy and its Admin are created, as before) or **Marketer** (a
+  marketing partner account). Steps 1 and 2 — name, e-mail, password, the
+  e-mailed code — are unchanged, and a sign-up left at step 3 resumes there.
+- A pharmacy can type a **referral or partner code** at step 1 when nobody
+  sent a link; the page says whose code it is, or why it is not accepted.
+  A partner's link records where it was shared (WhatsApp, QR, visit,
+  e-mail…) and its campaign, so the partner sees what each one brought.
+- `POST /api/v1/register/account-type`; `verify-email` now stops at step 3
+  unless `accountType` is sent with it.
+
+### The marketer's profile and approval
+- A new marketer completes their profile — mobile, city, the territory they
+  will cover, optional CNIC and experience, where commission is paid (bank,
+  JazzCash or Easypaisa; only the last four digits are shown back) — agrees
+  to the partner terms and sends it to KSF. While they wait they can take
+  the **partner training**: three questions on introducing KSF, working
+  responsibly and how commission is earned, each explained when answered.
+- KSF approves (their referral code is issued, made from their name or
+  typed), or rejects with a reason they read and can correct. They are told
+  by e-mail and in their notices either way.
+
+### The partner portal
+- **Overview**: signups, trials, paying pharmacies, the four balances
+  (total, on hold, available, paid), commission by month, channels, trials
+  ending in the next seven days — a good time to call — and recent events.
+- **Analytics** by month with the lead funnel and registration sources;
+  **My referrals** with search, filters, a detail view and CSV export;
+  **Leads** with stages, consent and history; **Follow-ups** due today,
+  overdue and in the coming week; **Campaigns** with a link builder and
+  results by channel and campaign.
+- **Commissions**, **Wallet** (request the available balance to an approved
+  destination), **Payouts** (eligible items, transfers and a printable A4
+  statement for each), **Targets & bonuses**, and a monthly **Leaderboard**.
+- **Marketing materials**: the referral link, a QR code to save, a WhatsApp
+  message, an e-mail invitation and an A4 counter poster, each counted by
+  where it is shared, plus the videos, brochures and banners KSF publishes.
+  QR codes are made in the browser; no link goes to an outside service.
+- **Assistant**: ready-made introduction, trial follow-up and demo
+  invitation messages in English or Roman Urdu, drafted on the device.
+- **How it works** (on every page) explains the real rules from the
+  current policy, with a calculator; the top bar has a **commission
+  calculator** too.
+
+### Super Admin: Marketing and Finance
+- **Marketing overview**: active and waiting partners, first payments,
+  withdrawals and reviews to look at, each partner against this month's
+  target, and each partner's acquisition cost and contribution, exportable.
+- **Partners**: approve, reject, add a partner directly with a temporary
+  password, edit territory, code, target, own rate and marketing spend,
+  suspend and reactivate; one partner's pharmacies, money, withdrawals,
+  reviews and history in a side panel. The finance desk sees full payout
+  accounts and can change them.
+- **Commission policy**: the four tiers (10, 12, 15 and 18% by default, by
+  paid conversions in the month), four monthly bonuses (Rs 1,000 to
+  Rs 15,000) and the hold period (14 days). A change applies to payments
+  verified from then on.
+- **Finance › Payment ledger** (every referred pharmacy, its first payment
+  and commission; reverse an unpaid commission with a reason),
+  **Withdrawals** (approve, reject with a reason, record the transfer
+  reference to mark it paid) and **Risk reviews** (hold a partner's payouts
+  while something is checked; KSF opens one itself when a new pharmacy
+  shares a phone number with one already on KSF). **Resources** publishes
+  links for partners.
+- New team permissions: `platform.marketing.view`,
+  `platform.marketing.manage` (and the existing finance permissions for
+  money).
+
+### How commission works
+- Only a referred pharmacy's **first verified paid subscription** earns,
+  net of discounts; trials and renewals earn nothing. The rate is the tier
+  the partner's paid conversions that month put them in when the payment is
+  verified, or their own rate if KSF set one.
+- Commission is held for the hold period, then becomes available. A refund
+  reverses it; after payout the amount is recovered from the next
+  withdrawal. Nothing is paid automatically: the finance desk approves each
+  withdrawal and records its transfer.
+- 51 new endpoints under `/api/v1/partner/` and
+  `/api/v1/platform/marketing/`, listed in the README.
+
 ## [2.11.0] — 2026-11-20
 
 Animations on every laptop, buttons that never cut their words, referral

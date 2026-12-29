@@ -175,6 +175,15 @@
 :root[data-theme='dark'] .code-chip { color: var(--brand-300); }
 table.tbl td.cell-actions { width: 1%; white-space: nowrap; }
 table.tbl td.cell-actions .row-actions { gap: var(--s-2); }
+/* On a phone each row is a card: its buttons sit along the card's foot, full
+   width and without a label, instead of being squeezed into 1% of it. A row
+   with no buttons for this person shows no empty strip. */
+@media (max-width: 860px) {
+  table.tbl.responsive tbody td.cell-actions { display: block; width: auto; white-space: normal; padding-top: var(--s-2); }
+  table.tbl.responsive tbody td.cell-actions::before { display: none; }
+  table.tbl.responsive tbody td.cell-actions:empty { display: none; }
+  table.tbl.responsive tbody td.cell-actions .row-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
 .cell-title .cell-main, .cell-title .cell-sub { display: block; }
 
 .ref-panel { display: grid; gap: var(--s-4); }

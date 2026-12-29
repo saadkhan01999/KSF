@@ -484,6 +484,9 @@ export async function applyRefund(paymentId: string, amount: number): Promise<vo
       updated_at: nowIso()
     }
   }]);
+  /* The commission on a refunded first payment follows it down. */
+  const { refundCommission } = await import('../partners.js');
+  await refundCommission(paymentId).catch((error: Error) => console.error(`[KSF] partner commission refund failed for ${paymentId}: ${error.message}`));
 }
 
 /* --------------------------------------------------------------- reading */

@@ -36,6 +36,9 @@ import type { AuthUser } from './context.js';
 export const PLATFORM_ROLE = { key: 'super-admin', name: 'Super Admin', level: 1000 } as const;
 /** Every team member's role key; the role's own name is what people read. */
 export const PLATFORM_TEAM_ROLE = { key: 'platform-team', level: 500 } as const;
+/** A marketing partner: what they may do is their partner record's status, read by each handler. */
+export const MARKETER_ROLE = { key: 'marketer', name: 'Marketing partner', level: 100 } as const;
+export const MARKETER_PERMISSION = 'partner.portal';
 
 /** Everything the Super Admin may do in the platform console. */
 const SUPER_ADMIN_PLATFORM = new Set([...PLATFORM_PERMISSION_KEYS, TEAM_MANAGE]);
@@ -43,7 +46,7 @@ const SUPER_ADMIN_PLATFORM = new Set([...PLATFORM_PERMISSION_KEYS, TEAM_MANAGE])
 export type AuthOutcome =
   | {
     ok: true; user: AuthUser; session: Session; permissions: Set<string>; platformPermissions: Set<string>;
-    pharmacyId: string | null; supportMode: boolean; isPlatformAdmin: boolean; isPlatformStaff: boolean;
+    pharmacyId: string | null; supportMode: boolean; isPlatformAdmin: boolean; isPlatformStaff: boolean; isMarketer: boolean;
   }
   | { ok: false; status: number; code: string; message: string };
 
@@ -83,6 +86,12 @@ export async function loadAuthUser(userId: string): Promise<{ user: AuthUser; pe
       user: { ...user, role_key: PLATFORM_TEAM_ROLE.key, role_name: role.name, role_level: PLATFORM_TEAM_ROLE.level, role_is_system: 0 },
       /* Only keys a role may hold: a stored key that is not one is ignored. */
       permissions: new Set(role.permissions.filter((key) => PLATFORM_PERMISSION_KEYS.includes(key)))
+    };
+  }
+  if (user.is_marketer) {
+    return {
+      user: { ...user, role_key: MARKETER_ROLE.key, role_name: MARKETER_ROLE.name, role_level: MARKETER_ROLE.level, role_is_system: 1 },
+      permissions: new Set([MARKETER_PERMISSION])
     };
   }
   const role = user.role_id ? await col.roles().findOne({ _id: user.role_id }) : null;
@@ -151,5 +160,6 @@ export async function authenticate(req: Request, ip: string): Promise<AuthOutcom
   }
 
   await touchSession(session, ip);
-  return { ok: true, user, session, permissions, platformPermissions, pharmacyId, supportMode, isPlatformAdmin, isPlatformStaff };
+  const isMarketer = !isPlatformAdmin && !isPlatformStaff && !!user.is_marketer;
+  return { ok: true, user, session, permissions, platformPermissions, pharmacyId: isMarketer ? null : pharmacyId, supportMode, isPlatformAdmin, isPlatformStaff, isMarketer };
 }
