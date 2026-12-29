@@ -378,7 +378,8 @@
   cursor: pointer;
   transition: border-color .16s var(--ease), box-shadow .16s var(--ease), background .16s var(--ease);
 }
-.account-type:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+/* Hover only outlines a card; the green fill is kept for the chosen one. */
+.account-type:hover { border-color: var(--accent-line); background: var(--surface-2); }
 .account-type:focus-visible { outline: none; box-shadow: var(--ring); }
 .account-type.is-on { border-color: var(--brand-500); background: var(--accent-soft); box-shadow: var(--ring); }
 .account-type-icon {

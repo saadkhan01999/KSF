@@ -80,15 +80,15 @@ export default function Partners() {
             message={data?.data.length ? undefined : 'Marketers who register appear here for approval. You can also add a partner yourself.'} />
         ) : (
           <div className="table-scroll">
-            <table className="tbl responsive">
-              <thead><tr><th>Partner</th><th>Territory</th><th>Code</th><th className="t-right">Target</th><th className="t-right">Next rate</th><th className="t-right">Signups</th><th>Status</th><th className="t-right"><span className="sr-only">Actions</span></th></tr></thead>
+            <table className="tbl responsive partners-table">
+              <thead><tr><th>Partner</th><th>Territory</th><th>Code</th><th className="t-right">Target</th><th className="t-right"><abbr title="The rate on the partner’s next paid conversion this month">Rate</abbr></th><th className="t-right">Signups</th><th>Status</th><th className="t-right"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <td className="cell-title"><button type="button" className="link-button cell-main" onClick={() => navigate(`/platform/marketing/partners/${row.id}`)}>{row.name}</button><div className="cell-sub">{row.email}</div></td>
-                    <td data-label="Territory">{row.territory ?? '—'}{row.city && <div className="cell-sub">{row.city}</div>}</td>
-                    <td data-label="Code" className="mono">{row.code ?? '—'}</td>
-                    <td data-label="Target" className="t-right">{row.status === 'active' ? `${number(row.conversions)} / ${number(row.monthlyTarget)}` : number(row.monthlyTarget)}</td>
+                    <td data-label="Territory" className="cell-territory">{row.territory ?? '—'}{row.city && <div className="cell-sub">{row.city}</div>}</td>
+                    <td data-label="Code" className="mono cell-nowrap">{row.code ?? '—'}</td>
+                    <td data-label="Target" className="t-right cell-nowrap">{row.status === 'active' ? `${number(row.conversions)} / ${number(row.monthlyTarget)}` : number(row.monthlyTarget)}</td>
                     <td data-label="Next rate" className="t-right">{row.nextRate}%{row.rateOverride > 0 && <div className="cell-sub">Own rate</div>}</td>
                     <td data-label="Signups" className="t-right">{number(row.signups)}</td>
                     <td data-label="Status"><PartnerStatusBadge status={row.status} />{row.openReviews > 0 && <div className="cell-sub t-danger">Payouts on hold</div>}</td>

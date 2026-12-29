@@ -551,3 +551,23 @@ table.tbl.policy-table thead th { white-space: normal; }
   .how-calc { padding: var(--s-3); }
   .qr-block { justify-content: center; }
 }
+
+/* A referral code or a "2 / 10" reads as one token: never broken across lines. */
+table.tbl td.cell-nowrap { white-space: nowrap; }
+/* The partners table has eight columns. Above the phone layout a territory
+   keeps room for a few words a line, now that codes and targets no longer
+   give way; on a laptop or tablet in landscape the cells sit a little
+   closer so it all fits without scrolling sideways. */
+table.tbl.partners-table thead th abbr { text-decoration: none; cursor: help; }
+@media (min-width: 861px) {
+  table.tbl.partners-table td.cell-territory { min-width: 120px; }
+  table.tbl.partners-table td.cell-actions .row-actions { gap: 4px; }
+}
+@media (min-width: 861px) and (max-width: 1279px) {
+  table.tbl.partners-table thead th,
+  table.tbl.partners-table tbody td { padding-left: 10px; padding-right: 10px; }
+}
+@media (min-width: 861px) and (max-width: 960px) {
+  table.tbl.partners-table thead th,
+  table.tbl.partners-table tbody td { padding-left: 7px; padding-right: 7px; }
+}

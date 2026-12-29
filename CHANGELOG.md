@@ -104,10 +104,14 @@ of their own, and Marketing and Finance screens for the Super Admin.
 - **semver 7.8.6** inside `jsonwebtoken` (moderate ReDoS).
 - `npm audit --omit=dev --audit-level=high` reports 0 vulnerabilities again.
 
-### Phones
-- A table row's action buttons now sit along the foot of its card instead
-  of being squeezed beside an "Actions" label, on every table in the app.
-- The commission policy table fits a 360 px screen.
+### Layout
+- On phones, a table row's action buttons now sit along the foot of its
+  card instead of being squeezed beside an "Actions" label, on every table
+  in the app. The commission policy table fits a 360 px screen.
+- The partners table keeps codes and targets on one line and fits from
+  900 px to wide screens without scrolling sideways.
+- On the account-type step, hovering a card only outlines it; the green
+  fill now means chosen.
 
 ## [2.11.0] — 2026-11-20
 
