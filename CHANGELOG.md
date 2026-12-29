@@ -91,6 +91,24 @@ of their own, and Marketing and Finance screens for the Super Admin.
 - 51 new endpoints under `/api/v1/partner/` and
   `/api/v1/platform/marketing/`, listed in the README.
 
+### Security updates
+- **MongoDB Node.js driver 7.7 → 7.10.1** (same major version), for a
+  critical advisory published after 2.11.0: SRV validation that could
+  redirect database traffic, a timeout that could return another
+  operation's reply, and an OIDC host-check bypass.
+- **React Router 6.30 → 7.18.8**, for a high advisory that every 6.x
+  release carries (an open redirect through a tab character, and a ReDoS in
+  route matching). KSF uses it in library mode with absolute paths, so the
+  code is unchanged; navigations now keep the current page on screen while
+  the next one loads.
+- **semver 7.8.6** inside `jsonwebtoken` (moderate ReDoS).
+- `npm audit --omit=dev --audit-level=high` reports 0 vulnerabilities again.
+
+### Phones
+- A table row's action buttons now sit along the foot of its card instead
+  of being squeezed beside an "Actions" label, on every table in the app.
+- The commission policy table fits a 360 px screen.
+
 ## [2.11.0] — 2026-11-20
 
 Animations on every laptop, buttons that never cut their words, referral
