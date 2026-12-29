@@ -102,11 +102,13 @@ const NOTIFICATION_ICON: Record<string, React.ReactNode> = {
 
 export function NotificationsMenu({ unread }: { unread: number }) {
   const navigate = useNavigate();
-  const { refreshWorkspace, isPlatform } = useApp();
+  const { refreshWorkspace, isPlatform: platformConsole, isMarketer } = useApp();
+  /* A marketing partner's notices are listed like the platform's (2.12.0). */
+  const isPlatform = platformConsole || isMarketer;
   const [open, setOpen] = useState(false);
   /* The platform console has its own notices — new pharmacies, support
      requests — kept apart from any one pharmacy's. */
-  const base = isPlatform ? '/platform/notifications' : '/notifications';
+  const base = isMarketer ? '/partner/notifications' : isPlatform ? '/platform/notifications' : '/notifications';
 
   const load = useCallback(
     () => api.get<{ data: NotificationRow[]; counts: { unread: number } }>(isPlatform ? base : `${base}/recent`)

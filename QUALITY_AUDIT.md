@@ -305,12 +305,15 @@ Remaining risks: section 19.
 | body-parser 2.0–2.3: denial of service, trailing bytes after a compressed body | High | present | **fixed** (`npm audit fix`) |
 | Vite ≤ 6.4.3: development-server file access and launch-editor issues | High (development only) | present | **fixed** (6.4.5) |
 | qs: `stringify` TypeError (denial of service) | Moderate | present | **fixed** |
-| React Router 6.0–7.17: open redirect through `/\` in `<Link>` or `navigate()`; constructor injection in SSR hydration | Moderate | present | **mitigated, not fixed.** The only fix is React Router 7, a major upgrade. KSF does not render on the server, and passes outside paths only through `internalPath()`, which refuses `//`, `/\` and control characters (tested) |
+| React Router 6.0–7.17: open redirect through `/\` in `<Link>` or `navigate()`; constructor injection in SSR hydration | Moderate | present | **fixed in 2.12.0** (React Router 7.18.8). Until then it was mitigated: KSF does not render on the server, and passes outside paths only through `internalPath()`, which refuses `//`, `/\` and control characters (tested) |
+| React Router 6.0–7.18.2: open redirect through a tab character in `redirect()`; ReDoS in `matchPath` (published after this audit) | High | present in 2.11.0 | **fixed in 2.12.0** (7.18.8). KSF uses React Router in library mode with absolute paths only; no nested splat routes, so v7's relative-path change does not apply |
+| MongoDB Node.js driver ≤ 7.9.0-dev: SRV validation redirect, a timeout that can return another operation's reply, OIDC host-check bypass (published after this audit) | Critical | present in 2.11.0 | **fixed in 2.12.0** (driver 7.10.1, same major version) |
+| semver ≤ 7.8.5 (inside `jsonwebtoken`): ReDoS in range parsing | Moderate | present in 2.11.0 | **fixed in 2.12.0** (7.8.6) |
 
 `npm audit --omit=dev --audit-level=high` exits 0, and CI enforces it.
 
 Outdated packages (`npm outdated`, not upgraded in this release on purpose):
-- **Majors:** React 19, React Router 7, Vite 8, TypeScript 7,
+- **Majors:** React 19, Vite 8, TypeScript 7 (React Router 7 was done in 2.12.0),
   `@vitejs/plugin-react` 6, lucide-react 1, dotenv 18. Each is a migration
   with its own testing.
 - **Patches available:** express 5.3, mongodb 7.8. Dependabot will propose
@@ -411,8 +414,8 @@ No benchmark was run, so no speed-up is claimed.
   sale at the till, plan choice, and the Super Admin confirming a payment.
 - **Low coverage in places:** the JazzCash and Easypaisa adapters, SMTP
   sending, and parts of inventory and import (section 11).
-- **Major upgrades not made:** React 19, React Router 7, Vite 8,
-  TypeScript 7.
+- **Major upgrades not made:** React 19, Vite 8, TypeScript 7. (React
+  Router 7 was done in 2.12.0.)
 - **No Prettier:** formatting is consistent by convention, not enforced.
 
 ## 19. Unresolved bugs and security risks
@@ -421,8 +424,8 @@ No failing test and no known functional bug remain. These risks remain, and
 none exposes one pharmacy's data to another:
 - **Exposed credentials:** the ones in section 12 must be replaced. This is
   the most important open item.
-- **React Router advisory:** moderate, mitigated in the app's code, but
-  only fixed by an upgrade.
+- **React Router advisory:** closed in 2.12.0 by the upgrade to React
+  Router 7.
 - **Busy limits per instance:** writes per minute, live streams and
   messages are counted in each instance's memory. They stop a stuck tab,
   not a determined attacker.
@@ -447,7 +450,8 @@ none exposes one pharmacy's data to another:
    CI.
 4. Validate request bodies with a schema per route, removing the `any` in
    `http/context.ts`.
-5. Upgrade React Router to 7, closing the remaining advisory.
+5. ~~Upgrade React Router to 7, closing the remaining advisory.~~ Done in
+   2.12.0.
 6. Raise the coverage thresholds as the payment-adapter and inventory tests
    grow.
 7. Turn on GitHub's private vulnerability reporting and secret scanning in

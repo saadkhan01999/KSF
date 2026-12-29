@@ -87,7 +87,7 @@ export const SUPER_ADMIN = { email: 'superadmin@ksf.test', password: 'Platform#O
 export async function registerPharmacy(base, firstName, email) {
   const client = new Client(base);
   await client.post('/api/v1/register/start', { firstName, lastName: 'Test', email, password: TEST_PASSWORD, mobile: '0300 1234567' });
-  const reply = await client.post('/api/v1/register/verify-email', { code: await codeFor(client, email) }, 201);
+  const reply = await client.post('/api/v1/register/verify-email', { code: await codeFor(client, email), accountType: 'pharmacy' }, 201);
   client.token = reply.accessToken;
   return { client, pharmacyId: reply.data.pharmacyId, user: reply.user };
 }

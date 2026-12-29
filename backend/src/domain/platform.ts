@@ -31,6 +31,9 @@ export const PLATFORM_PERMISSIONS: ReadonlyArray<readonly [string, string, strin
 
   ['platform.plans.manage', 'Create plans and change their prices, limits and features', 'Plans'],
 
+  ['platform.marketing.view', 'See the marketing partners: their referrals, commissions, withdrawals and risk reviews', 'Marketing partners'],
+  ['platform.marketing.manage', 'Approve, edit and suspend partners, set the commission policy, publish resources and hold or clear payouts', 'Marketing partners'],
+
   ['platform.medicines.manage', 'Keep the medicine directory: add and correct entries, and verify them as a pharmacist', 'Medicine directory'],
 
   ['platform.activity', 'Read the platform activity log and security events', 'Records']
@@ -47,7 +50,8 @@ export const TEAM_MANAGE = 'platform.team.manage';
 const IMPLIES: Readonly<Record<string, readonly string[]>> = {
   'platform.pharmacies.manage': ['platform.pharmacies.view'],
   'platform.pharmacies.enter': ['platform.pharmacies.view'],
-  'platform.finance.manage': ['platform.finance.view']
+  'platform.finance.manage': ['platform.finance.view'],
+  'platform.marketing.manage': ['platform.marketing.view']
 };
 
 /** Only real, grantable keys, with what they depend on, sorted and unique. */
@@ -91,7 +95,12 @@ export const PLATFORM_ROLE_TEMPLATES: ReadonlyArray<{ key: string; name: string;
   {
     key: 'finance', name: 'Finance',
     description: 'Confirms bank transfers, records and refunds payments, and follows the platform’s income.',
-    permissions: ['platform.overview', 'platform.finance.view', 'platform.finance.manage', 'platform.pharmacies.view']
+    permissions: ['platform.overview', 'platform.finance.view', 'platform.finance.manage', 'platform.pharmacies.view', 'platform.marketing.view']
+  },
+  {
+    key: 'marketing', name: 'Marketing manager',
+    description: 'Runs the partner programme: approves marketers, sets targets and the commission policy, and holds or clears payouts for review.',
+    permissions: ['platform.overview', 'platform.marketing.view', 'platform.marketing.manage', 'platform.pharmacies.view']
   },
   {
     key: 'operations', name: 'Operations manager',

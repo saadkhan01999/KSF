@@ -373,7 +373,36 @@ describe('screens and their guards', () => {
 
   it('guards each screen with a permission that exists', () => {
     const known = new Set([...PERMISSION_KEYS, ...PLATFORM_PERMISSION_KEYS, TEAM_MANAGE]);
-    assert.deepEqual(screens.filter((screen) => screen.guarded && !known.has(screen.permission)).map((screen) => `${screen.path}: ${screen.permission}`), []);
+    /* "a|b" opens the screen to either permission; each must exist. */
+    assert.deepEqual(screens.filter((screen) => screen.guarded && !screen.permission.split('|').every((key) => known.has(key)))
+      .map((screen) => `${screen.path}: ${screen.permission}`), []);
+  });
+});
+
+describe('the partner portal', () => {
+  const app = readFileSync(new URL('../frontend/src/App.tsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../frontend/src/components/Layout.tsx', import.meta.url), 'utf8');
+  const tree = app.slice(app.indexOf('function PartnerRoutes()'), app.indexOf('function Protected()'));
+  const open = tree.slice(tree.indexOf('if (!open)'));
+  const before = open.slice(0, open.indexOf('</Routes>'));
+  const after = open.slice(open.indexOf('</Routes>'));
+  const paths = (text) => new Set([...text.matchAll(/<Route path="([^"]+)"/g)].map(([, path]) => path));
+  const links = (name) => {
+    const start = layout.indexOf(`const ${name}`);
+    const block = layout.slice(start, layout.indexOf('\n];', start));
+    return [...block.matchAll(/to: '([^']+)'/g)].map(([, path]) => path.split('?')[0]);
+  };
+
+  it('has a screen behind every link in the partner menu', () => {
+    const screens = paths(after);
+    const missing = [...links('PARTNER_NAV'), ...links('PARTNER_MOBILE_NAV')].filter((path) => !screens.has(path));
+    assert.ok(screens.size >= 17);
+    assert.deepEqual(missing, []);
+  });
+
+  it('opens only the profile, notices and account before KSF approves the partner', () => {
+    assert.deepEqual([...paths(before)].sort(), ['*', '/account', '/partner', '/partner/notifications']);
+    assert.deepEqual(links('PARTNER_SETUP_NAV').filter((path) => !paths(before).has(path)), []);
   });
 });
 

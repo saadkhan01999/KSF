@@ -28,6 +28,8 @@ export interface Pharmacy extends Base {
   pharmacy_type: string | null; subscription_id: Id | null; plan_key: string | null;
   owner_user_id: Id | null; device_limit_desktop: number | null; device_limit_mobile: number | null;
   referred_by_code: string | null; platform_note?: string | null;
+  /** The marketing partner whose code it registered with (2.12.0), and how it arrived. */
+  partner_id?: Id | null; partner_code?: string | null; partner_source?: string | null; partner_campaign?: string | null;
   created_at: When; updated_at: When;
 }
 
@@ -50,6 +52,8 @@ export interface User extends Base {
   /** A member of the Super Admin's own team: no pharmacy, one platform role. */
   is_platform_staff?: Flag;
   platform_role_id?: Id | null;
+  /** A marketing partner (2.12.0): no pharmacy, no role; the partner record says what they may do. */
+  is_marketer?: Flag;
   job_title?: string | null;
   /** The photo, served from /api/v1/avatars/<avatar_id>. A new photo gets a new id. */
   avatar_id?: Id | null;
@@ -466,4 +470,89 @@ export interface SupportTicket extends Base {
   unread_by_pharmacy: Flag; unread_by_platform: Flag;
   /** Who on the platform side marked it resolved or closed. */
   resolved_by?: Id | null; resolved_by_name?: string | null;
+}
+
+/* ------------------------------------------------- marketing partners (2.12.0) */
+
+/** Where a partner is paid: masked for the partner, whole for the finance desk. */
+export interface PayoutMethod {
+  id: Id; kind: 'bank' | 'easypaisa' | 'jazzcash'; title: string; bank_name: string | null; account: string; approved: Flag;
+}
+
+export interface Partner extends Base {
+  user_id: Id; name: string; email: string; phone: string | null; city: string | null; territory: string | null;
+  cnic: string | null; experience: string | null;
+  /** profile: the form is not finished · pending: waiting for the Super Admin · active · suspended · rejected */
+  status: 'profile' | 'pending' | 'active' | 'suspended' | 'rejected';
+  code: string | null; monthly_target: number; rate_override: number; marketing_spend_paisa: number;
+  payout_methods: PayoutMethod[]; agreed_at: When | null;
+  training: Record<string, string>; training_completed_at: When | null;
+  submitted_at: When | null; approved_at: When | null; approved_by: Id | null;
+  status_reason: string | null; created_by: Id | null; created_at: When; updated_at: When;
+}
+
+/** A partner's commission on one pharmacy's first verified payment. One per pharmacy, ever. */
+export interface PartnerCommission extends Base {
+  partner_id: Id; pharmacy_id: Id; payment_id: Id; invoice_no: string | null; plan_key: string | null; plan_name: string | null;
+  /** The payment as it was verified, and what has been refunded of it since. */
+  net_paisa: number; refunded_paisa: number;
+  rate: number; tier: string;
+  /** What the partner earns now (a partial refund lowers it), and what it was at first. */
+  amount_paisa: number; original_amount_paisa: number;
+  /** pending: on hold · available: can be withdrawn · paid · reversed: refunded before it was paid */
+  status: 'pending' | 'available' | 'paid' | 'reversed';
+  verified_at: When; release_at: When; withdrawal_id: Id | null; paid_at: When | null;
+  reversed_at: When | null; reversal_reason: string | null;
+  /** Refunded after it was paid: owed back, taken from the next withdrawal. */
+  clawback_paisa: number; clawback_recovered_paisa: number; clawback_withdrawal_id: Id | null;
+  created_at: When; updated_at: When;
+}
+
+/** The monthly bonus: the highest milestone reached, settled after the month ends. */
+export interface PartnerBonus extends Base {
+  partner_id: Id; month: string; conversions: number; amount_paisa: number;
+  status: 'available' | 'paid'; withdrawal_id: Id | null; paid_at: When | null; created_at: When; updated_at: When;
+}
+
+export interface PartnerWithdrawal extends Base {
+  reference: string; partner_id: Id; amount_paisa: number; method_id: Id; destination: string;
+  status: 'requested' | 'approved' | 'paid' | 'rejected';
+  commission_ids: Id[]; bonus_ids: Id[];
+  /** Money owed back from refunds after payout, taken off this withdrawal. */
+  clawbacks: Array<{ commission_id: Id; amount_paisa: number }>;
+  note: string | null; transfer_reference: string | null;
+  requested_at: When; decided_at: When | null; decided_by: Id | null; paid_at: When | null; paid_by: Id | null;
+  created_at: When; updated_at: When;
+}
+
+export interface PartnerReview extends Base {
+  reference: string; partner_id: Id; kind: 'manual' | 'duplicate' | 'self-referral'; reason: string;
+  pharmacy_id: Id | null; status: 'open' | 'cleared' | 'suspended';
+  opened_by: Id | null; opened_by_name: string; opened_at: When; closed_at: When | null; closed_by: Id | null; note: string | null;
+}
+
+export interface PartnerResource extends Base {
+  title: string; url: string; kind: 'video' | 'brochure' | 'banner' | 'guide' | 'other';
+  created_by: Id | null; created_by_name: string; created_at: When;
+}
+
+export interface PartnerLead extends Base {
+  partner_id: Id; pharmacy_name: string; area: string; owner_name: string | null; phone: string | null; phone_digits: string | null; email: string | null;
+  source: string; stage: 'new' | 'contacted' | 'interested' | 'demo' | 'not-interested' | 'registered';
+  last_contact_at: When | null; next_follow_up: string | null; notes: string | null;
+  history: Array<{ at: When; note: string; stage: string }>;
+  registered_pharmacy_id: Id | null; name_key: string; created_at: When; updated_at: When;
+}
+
+/** What happened in the programme: a partner's own activity feed, and the Super Admin's. */
+export interface PartnerEvent extends Base {
+  partner_id: Id | null; kind: string; summary: string; pharmacy_id: Id | null; amount_paisa: number | null;
+  actor_name: string; created_at: When;
+}
+
+/** One document, _id 'policy': the commission tiers, bonuses and hold period. */
+export interface PartnerPolicy extends Base {
+  tiers: Array<{ key: string; name: string; from: number; rate: number }>;
+  bonuses: Array<{ conversions: number; amount_paisa: number }>;
+  hold_days: number; updated_by: Id | null; updated_at: When;
 }

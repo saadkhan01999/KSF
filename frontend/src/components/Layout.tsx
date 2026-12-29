@@ -1,11 +1,12 @@
 /* The application shell: sidebar, top bar, and the mobile bottom bar.
 
-   Two navigations share it. A pharmacy's people see the pharmacy, filtered
+   Three navigations share it. A pharmacy's people see the pharmacy, filtered
    by permission, so a cashier sees a short, calm menu and the Admin sees
    everything. The platform Super Admin sees the platform console, and so
    does each member of their team, filtered by their team role — and, while
    working inside a pharmacy, that pharmacy's full menu under a banner that
-   says whose pharmacy it is and how to leave. */
+   says whose pharmacy it is and how to leave. A marketing partner (2.12.0)
+   sees their partner portal: just their profile until KSF approves them. */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -16,13 +17,16 @@ import {
   PanelLeftClose, PanelLeftOpen, Sun, Moon, Monitor, KeyRound, User, Palette,
   Store, Plus, MessagesSquare, ChevronsUpDown, LifeBuoy, ChevronDown, CreditCard, Scale,
   Building2, Gauge, BadgeDollarSign, Layers, HeartHandshake, ArrowLeftCircle, UsersRound, Landmark, BookOpen,
-  ChartNoAxesCombined
+  ChartNoAxesCombined, Megaphone, Settings2, FileSpreadsheet, ShieldAlert, Library, ClipboardCheck, CalendarCheck,
+  Coins, Target, Trophy, Images, Sparkles, GraduationCap, UserRoundPen
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo, BrandMark } from './Brand';
 import { Menu, MenuItem, Modal, Button, TextInput, Allow } from './ui';
 import { NotificationsMenu, MessagesMenu } from './topbar';
 import { CalculatorMenu } from './Calculator';
+import { CommissionCalculatorMenu } from './CommissionCalculator';
+import { usePartner } from '../context/PartnerContext';
 import { api } from '../services/api';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useHomeRoute } from '../hooks/useHomeRoute';
@@ -37,7 +41,7 @@ interface NavEntry {
   label: string;
   icon: React.ReactNode;
   permission?: string;
-  badge?: 'notifications' | 'prescriptionsPending' | 'lowStock' | 'expiring' | 'purchasesOpen' | 'messagesUnread' | 'supportOpen';
+  badge?: 'notifications' | 'prescriptionsPending' | 'lowStock' | 'expiring' | 'purchasesOpen' | 'messagesUnread' | 'supportOpen' | 'followUps' | 'partnersPending';
   badgeTone?: 'alert' | 'muted';
 }
 
@@ -118,6 +122,25 @@ const PLATFORM_NAV: NavGroup[] = [
       { to: '/platform/plans', label: 'Plans', icon: <Layers />, permission: 'platform.plans.manage' }
     ]
   },
+  /* The marketing partner programme (2.12.0). The ledger and withdrawals are
+     the finance desk's as much as marketing's, so either may open them. */
+  {
+    label: 'Marketing',
+    items: [
+      { to: '/platform/marketing', label: 'Marketing overview', icon: <Megaphone />, permission: 'platform.marketing.view' },
+      { to: '/platform/marketing/partners', label: 'Partners', icon: <UsersRound />, permission: 'platform.marketing.view', badge: 'partnersPending', badgeTone: 'alert' },
+      { to: '/platform/marketing/policy', label: 'Commission policy', icon: <Settings2 />, permission: 'platform.marketing.view' },
+      { to: '/platform/marketing/resources', label: 'Resources', icon: <Library />, permission: 'platform.marketing.view' }
+    ]
+  },
+  {
+    label: 'Finance',
+    items: [
+      { to: '/platform/marketing/ledger', label: 'Payment ledger', icon: <FileSpreadsheet />, permission: 'platform.marketing.view|platform.finance.view' },
+      { to: '/platform/marketing/withdrawals', label: 'Withdrawals', icon: <Wallet />, permission: 'platform.marketing.view|platform.finance.view' },
+      { to: '/platform/marketing/reviews', label: 'Risk reviews', icon: <ShieldAlert />, permission: 'platform.marketing.view' }
+    ]
+  },
   {
     label: 'Team',
     items: [
@@ -132,6 +155,76 @@ const PLATFORM_NAV: NavGroup[] = [
       { to: '/account', label: 'My account', icon: <User /> }
     ]
   }
+];
+
+/* The marketing partner's portal (2.12.0). */
+const PARTNER_NAV: NavGroup[] = [
+  {
+    label: 'Workspace',
+    items: [
+      { to: '/partner', label: 'Overview', icon: <Gauge /> },
+      { to: '/partner/analytics', label: 'Analytics', icon: <BarChart3 /> }
+    ]
+  },
+  {
+    label: 'Marketing',
+    items: [
+      { to: '/partner/leads', label: 'Leads', icon: <ClipboardCheck /> },
+      { to: '/partner/referrals', label: 'My referrals', icon: <Store /> },
+      { to: '/partner/follow-ups', label: 'Follow-ups', icon: <CalendarCheck />, badge: 'followUps', badgeTone: 'alert' },
+      { to: '/partner/campaigns', label: 'Campaigns', icon: <Megaphone /> }
+    ]
+  },
+  {
+    label: 'Earnings',
+    items: [
+      { to: '/partner/commissions', label: 'Commissions', icon: <Coins /> },
+      { to: '/partner/wallet', label: 'Wallet', icon: <Wallet /> },
+      { to: '/partner/payouts', label: 'Payouts', icon: <Landmark /> }
+    ]
+  },
+  {
+    label: 'Performance',
+    items: [
+      { to: '/partner/targets', label: 'Targets & bonuses', icon: <Target /> },
+      { to: '/partner/leaderboard', label: 'Leaderboard', icon: <Trophy /> }
+    ]
+  },
+  {
+    label: 'Resources',
+    items: [
+      { to: '/partner/materials', label: 'Marketing materials', icon: <Images /> },
+      { to: '/partner/assistant', label: 'Assistant', icon: <Sparkles /> },
+      { to: '/partner/training', label: 'Training centre', icon: <GraduationCap /> }
+    ]
+  },
+  {
+    label: 'Account',
+    items: [
+      { to: '/partner/notifications', label: 'Notifications', icon: <Bell />, badge: 'notifications', badgeTone: 'alert' },
+      { to: '/partner/account', label: 'My account', icon: <User /> }
+    ]
+  }
+];
+
+/* Before KSF approves them, a partner has their profile and nothing else. */
+const PARTNER_SETUP_NAV: NavGroup[] = [
+  {
+    label: 'Partner',
+    items: [
+      { to: '/partner', label: 'Partner profile', icon: <UserRoundPen /> },
+      { to: '/partner/notifications', label: 'Notifications', icon: <Bell />, badge: 'notifications', badgeTone: 'alert' },
+      { to: '/account', label: 'My account', icon: <User /> }
+    ]
+  }
+];
+
+const PARTNER_MOBILE_NAV: NavEntry[] = [
+  { to: '/partner', label: 'Home', icon: <Gauge /> },
+  { to: '/partner/referrals', label: 'Referrals', icon: <Store /> },
+  { to: '/partner/leads', label: 'Leads', icon: <ClipboardCheck /> },
+  { to: '/partner/wallet', label: 'Wallet', icon: <Wallet /> },
+  { to: '/partner/account', label: 'Account', icon: <User /> }
 ];
 
 const PLATFORM_MOBILE_NAV: NavEntry[] = [
@@ -149,7 +242,7 @@ const PLATFORM_MOBILE_NAV: NavEntry[] = [
    "/platform/pharmacies") matches its own page exactly; otherwise both light
    up at once. A detail page under a link ("/platform/pharmacies/PH-1",
    "/sales/INV-7") still lights the link it belongs to. */
-const EVERY_PATH = [...NAV, ...PLATFORM_NAV].flatMap((group) => group.items.map((item) => item.to));
+const EVERY_PATH = [...NAV, ...PLATFORM_NAV, ...PARTNER_NAV].flatMap((group) => group.items.map((item) => item.to));
 const exactOnly = (to: string): boolean => EVERY_PATH.some((other) => other !== to && other.startsWith(`${to}/`));
 
 /* Which subscription statuses count as "nothing to worry about" for the pill
@@ -167,7 +260,10 @@ const MOBILE_NAV: NavEntry[] = [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { user, workspace, subscription, can, hasFeature, signOut, theme, setTheme, ok, fail, refreshWorkspace, isPlatform, leaveSupport } = useApp();
+  const { user, workspace, subscription, can, hasFeature, signOut, theme, setTheme, ok, fail, refreshWorkspace, isPlatform, isMarketer, leaveSupport } = useApp();
+  const { me: partner } = usePartner();
+  const partnerStatus = partner?.data.status;
+  const partnerOpen = partnerStatus === 'active' || partnerStatus === 'suspended';
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -183,7 +279,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
      pay, or claim the referral days that open it again.
      The platform team in support mode sees the pharmacy as it is. */
   const tab = new URLSearchParams(location.search).get('tab');
-  const showGate = !isPlatform && !user?.supportMode && !!subscription?.locked && !(
+  const showGate = !isPlatform && !isMarketer && !user?.supportMode && !!subscription?.locked && !(
     (location.pathname === '/settings' && (tab === 'billing' || tab === 'appearance'))
     || ['/account', '/notifications', '/support', '/subscription-plans'].some((path) => location.pathname.startsWith(path))
   );
@@ -218,22 +314,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [navigate, can]);
 
   const badges = workspace?.badges;
-  const badgeFor = useCallback((key?: NavEntry['badge']) => (key && badges ? badges[key] ?? 0 : 0), [badges]);
+  const followUps = partner?.stats.followUpsDue ?? 0;
+  const badgeFor = useCallback((key?: NavEntry['badge']) => {
+    if (key === 'followUps') return followUps;
+    return key && badges ? (badges as unknown as Record<string, number | undefined>)[key] ?? 0 : 0;
+  }, [badges, followUps]);
+  /* "a|b": either permission opens it. */
+  const allowed = useCallback((permission?: string) => !permission || permission.split('|').some((key) => can(key)), [can]);
 
   const groups = useMemo(
-    () => (isPlatform ? PLATFORM_NAV : NAV)
-      .map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(item.permission)) }))
+    () => (isMarketer ? (partnerOpen ? PARTNER_NAV : PARTNER_SETUP_NAV) : isPlatform ? PLATFORM_NAV : NAV)
+      .map((group) => ({ ...group, items: group.items.filter((item) => allowed(item.permission)) }))
       .filter((group) => group.items.length > 0),
-    [can, isPlatform]
+    [allowed, isPlatform, isMarketer, partnerOpen]
   );
 
   const mobileItems = useMemo(
     () => {
-      const items = (isPlatform ? PLATFORM_MOBILE_NAV : MOBILE_NAV).filter((item) => !item.permission || can(item.permission));
+      if (isMarketer) return partnerOpen ? PARTNER_MOBILE_NAV : PARTNER_SETUP_NAV[0].items;
+      const items = (isPlatform ? PLATFORM_MOBILE_NAV : MOBILE_NAV).filter((item) => allowed(item.permission));
       /* Five fit a phone. On the platform, Account always keeps its place. */
       return isPlatform && items.length > 5 ? [...items.slice(0, 4), items[items.length - 1]] : items.slice(0, 5);
     },
-    [can, isPlatform]
+    [allowed, isPlatform, isMarketer, partnerOpen]
   );
 
   const home = useHomeRoute();
@@ -242,7 +345,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     const term = search.trim();
-    if (term) navigate(isPlatform ? `/platform/pharmacies?q=${encodeURIComponent(term)}` : `/medicines?q=${encodeURIComponent(term)}`);
+    if (!term) return;
+    if (isMarketer) navigate(`/partner/referrals?q=${encodeURIComponent(term)}`);
+    else navigate(isPlatform ? `/platform/pharmacies?q=${encodeURIComponent(term)}` : `/medicines?q=${encodeURIComponent(term)}`);
   };
 
   const backToPlatform = async () => {
@@ -259,7 +364,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   /* Who and where, under the name: "Admin · Khan Pharmacy", "Super Admin · KSF platform". */
   const whereLine = user?.supportMode
     ? `Support · ${user.pharmacyName ?? workspace?.pharmacy?.name ?? ''}`
-    : [user?.roleName, isPlatform ? 'KSF platform' : workspace?.pharmacy?.name].filter(Boolean).join(' · ');
+    : isMarketer ? [user?.roleName, partner?.data.code].filter(Boolean).join(' · ')
+      : [user?.roleName, isPlatform ? 'KSF platform' : workspace?.pharmacy?.name].filter(Boolean).join(' · ');
 
   const accountMenu = (close: () => void) => (
     <>
@@ -279,8 +385,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </span>
       </div>
       <div className="menu-sep" />
-      <MenuItem icon={<User />} onClick={() => { close(); navigate('/account'); }}>My account</MenuItem>
-      {!isPlatform && (
+      <MenuItem icon={<User />} onClick={() => { close(); navigate(isMarketer && partnerOpen ? '/partner/account' : '/account'); }}>My account</MenuItem>
+      {!isPlatform && !isMarketer && (
         <Allow permission="settings.read">
           <MenuItem icon={<Store />} onClick={() => { close(); navigate('/settings'); }}>Pharmacy settings</MenuItem>
           <MenuItem icon={<CreditCard />} onClick={() => { close(); navigate('/settings?tab=billing'); }}>Subscription and billing</MenuItem>
@@ -404,7 +510,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <UpdateBanner />
-        {!isPlatform && <SubscriptionBanner />}
+        {!isPlatform && !isMarketer && <SubscriptionBanner />}
         <header className="topbar">
           <button
             className="icon-btn nav-toggle"
@@ -421,7 +527,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={narrow ? 'Search' : isPlatform ? 'Search pharmacies, cities, Admins…' : 'Search medicines, customers, invoices…'}
+              placeholder={narrow ? 'Search' : isMarketer ? 'Search your referred pharmacies…' : isPlatform ? 'Search pharmacies, cities, Admins…' : 'Search medicines, customers, invoices…'}
               aria-label="Search"
             />
             <kbd>/</kbd>
@@ -447,8 +553,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </Allow>
           )}
 
+          {/* The commission calculator (2.12.0): the partner's own rates, or the policy for the marketing and finance desks. */}
+          {(isMarketer ? partnerOpen : isPlatform && (can('platform.marketing.view') || can('platform.finance.view'))) && <CommissionCalculatorMenu />}
+
           {/* The counter calculator opens in place, so a sale in progress is never lost. */}
-          <CalculatorMenu />
+          {!isMarketer && <CalculatorMenu />}
 
           <NotificationsMenu unread={badges?.notifications ?? 0} />
 

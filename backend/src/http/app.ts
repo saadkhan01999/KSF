@@ -52,7 +52,7 @@ function baseContext(req: Request): Ctx {
   const ip = clientIp(req);
   const queryString = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?') + 1) : '';
   const ctx: Ctx = {
-    user: null, session: null, pharmacyId: null, permissions: new Set(), isPlatformAdmin: false, isPlatformStaff: false,
+    user: null, session: null, pharmacyId: null, permissions: new Set(), isPlatformAdmin: false, isPlatformStaff: false, isMarketer: false,
     platformPermissions: new Set(), supportMode: false,
     can: (permission) => ctx.permissions.has(permission),
     require: (permission) => { if (!ctx.permissions.has(permission)) throw new HttpError(403, 'You do not have permission to do this.'); },
@@ -104,7 +104,7 @@ async function handle(def: RouteDef, req: Request, res: Response): Promise<void>
     Object.assign(ctx, {
       user: auth.user, session: auth.session, permissions: auth.permissions, pharmacyId: auth.pharmacyId,
       supportMode: auth.supportMode, isPlatformAdmin: auth.isPlatformAdmin, isPlatformStaff: auth.isPlatformStaff,
-      platformPermissions: auth.platformPermissions
+      platformPermissions: auth.platformPermissions, isMarketer: auth.isMarketer
     });
     /* Who used KSF today, for the platform's "active users" (once per person per day). */
     noteActiveDay(auth.user.id, auth.supportMode || auth.isPlatformAdmin || auth.isPlatformStaff ? null : auth.pharmacyId);
@@ -115,7 +115,9 @@ async function handle(def: RouteDef, req: Request, res: Response): Promise<void>
         throw new HttpError(403, def.platform === 'owner' ? 'Only the Super Admin can do this.' : 'Your team role does not include this. Ask the Super Admin.');
       }
     }
+    if (def.access === 'partner' && !ctx.isMarketer) throw new HttpError(403, 'This is the KSF marketing partner portal.');
     if (def.access === 'pharmacy') {
+      if (ctx.isMarketer) throw new HttpError(403, 'This screen belongs to a pharmacy. Your account is a marketing partner account.');
       if (!ctx.pharmacyId) {
         throw new HttpError(400, 'Open a pharmacy first: this screen belongs to one pharmacy.', undefined, 'pharmacy_required');
       }

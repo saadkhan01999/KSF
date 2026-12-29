@@ -19,7 +19,10 @@ import { hashPassword, passwordProblem } from '../security/password.js';
 import { isEmail, nowIso, uid } from '../core/util.js';
 
 const INDEXES: Record<string, IndexDescription[]> = {
-  pharmacies: [{ key: { slug: 1 }, unique: true }, { key: { status: 1, created_at: -1 } }],
+  pharmacies: [
+    { key: { slug: 1 }, unique: true }, { key: { status: 1, created_at: -1 } },
+    { key: { partner_id: 1 }, partialFilterExpression: { partner_id: { $type: 'string' } } }
+  ],
   branches: [{ key: { pharmacy_id: 1 } }],
   roles: [{ key: { pharmacy_id: 1, key: 1 }, unique: true }],
   users: [{ key: { email: 1 }, unique: true }, { key: { pharmacy_id: 1, role_id: 1 } }, { key: { is_platform_admin: 1 } }, { key: { is_platform_staff: 1, platform_role_id: 1 } }],
@@ -87,7 +90,24 @@ const INDEXES: Record<string, IndexDescription[]> = {
   support_tickets: [
     { key: { reference: 1 }, unique: true }, { key: { pharmacy_id: 1, last_activity_at: -1 } }, { key: { status: 1, last_activity_at: -1 } },
     { key: { assigned_to: 1, status: 1 } }
-  ]
+  ],
+  /* The marketing partner programme (2.12.0). One commission per pharmacy,
+     ever: the unique index is what makes "first payment only" hold under
+     two payment webhooks arriving at once. */
+  partners: [
+    { key: { user_id: 1 }, unique: true },
+    { key: { code: 1 }, unique: true, partialFilterExpression: { code: { $type: 'string' } } },
+    { key: { status: 1 } }
+  ],
+  partner_commissions: [
+    { key: { pharmacy_id: 1 }, unique: true }, { key: { partner_id: 1, verified_at: -1 } }, { key: { status: 1, release_at: 1 } },
+    { key: { withdrawal_id: 1 } }
+  ],
+  partner_bonuses: [{ key: { partner_id: 1, month: 1 }, unique: true }],
+  partner_withdrawals: [{ key: { reference: 1 }, unique: true }, { key: { partner_id: 1, requested_at: -1 } }, { key: { status: 1 } }],
+  partner_reviews: [{ key: { reference: 1 }, unique: true }, { key: { partner_id: 1, status: 1 } }],
+  partner_leads: [{ key: { partner_id: 1, name_key: 1 }, unique: true }, { key: { partner_id: 1, next_follow_up: 1 } }],
+  partner_events: [{ key: { partner_id: 1, created_at: -1 } }, { key: { created_at: -1 } }]
 };
 
 /* Indexes a later release replaced. Dropped once they are found, after their

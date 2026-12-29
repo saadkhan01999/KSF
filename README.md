@@ -6,7 +6,7 @@ stock, purchasing, prescriptions, customers and accounts in KSF; one platform
 pharmacy, their plans and payments, the shared medicine directory, and the
 support requests they raise.
 
-**Version 2.11.0** · React 18 + TypeScript · Express 5 + TypeScript · MongoDB 7
+**Version 2.12.0** · React 18 + TypeScript · Express 5 + TypeScript · MongoDB 7
 
 ---
 
@@ -382,7 +382,8 @@ added without a line here.
 | `POST /api/v1/public/visit` | Anyone | Count a website visit for the Super Admin's traffic figures: the page and the referring site, once a day per browser, with no cookie and no address kept (bots and unknown pages ignored; 60 a minute per address) |
 | `GET /api/v1/register/state` | Anyone | The sign-up in progress in this browser |
 | `POST /api/v1/register/start` | Anyone | Start a sign-up: name, e-mail, password, mobile; a code is e-mailed (and returned as testCode when SHOW_SIGNUP_CODE is on) |
-| `POST /api/v1/register/verify-email` | Anyone | Confirm the e-mail code; creates the pharmacy and its Admin and signs them in |
+| `POST /api/v1/register/verify-email` | Anyone | Confirm the e-mail code (step 2); with `accountType` it also finishes the sign-up, without it the draft moves to step 3 |
+| `POST /api/v1/register/account-type` | Anyone | Step 3: `pharmacy` creates the pharmacy and its Admin; `marketer` creates a marketing partner account. Either way the person is signed in |
 | `POST /api/v1/register/resend` | Anyone | Send the sign-up code again |
 | `POST /api/v1/public/password-strength` | Anyone | Which of the password rules a candidate password meets |
 | `POST /api/v1/register/cancel` | Anyone | Abandon the sign-up in progress |
@@ -758,6 +759,71 @@ added without a line here.
 | `PATCH /api/v1/platform/team/roles/:id` | Super Admin | Change a team role |
 | `DELETE /api/v1/platform/team/roles/:id` | Super Admin | Delete a team role nobody holds (409 otherwise) |
 
+#### Platform: marketing partners and their payouts (2.12.0)
+
+`marketing.view` and `marketing.manage` are `platform.marketing.*`; `finance.view` and `finance.manage` are `platform.finance.*`. The Super Admin holds them all.
+
+| Endpoint | Who may call | What it does |
+|---|---|---|
+| `GET /api/v1/platform/marketing/overview` | `marketing.view` | Active and waiting partners, first payments net of refunds, withdrawals and reviews open, each partner against this month's target, the latest events, and each partner's acquisition cost and contribution |
+| `GET /api/v1/platform/marketing/activity` | `marketing.view` | The programme's event log; `?partnerId` for one partner |
+| `GET /api/v1/platform/marketing/partners` | `marketing.view` | Every partner and applicant: territory, code, target and this month's conversions, the rate their next conversion earns, signups, open withdrawals and reviews; with the policy |
+| `GET /api/v1/platform/marketing/partners/:id` | `marketing.view` | One partner: balances, pharmacies and their commission, withdrawals, reviews and history; full payout accounts only for `finance.view` |
+| `POST /api/v1/platform/marketing/partners` | `marketing.manage` | Add an approved partner directly: name, territory, e-mail and a temporary password they must change, with optional code, target, own rate, marketing spend, mobile and city |
+| `PATCH /api/v1/platform/marketing/partners/:id` | `marketing.manage` | Change a partner's name, territory, code, target, own rate, marketing spend, mobile or city |
+| `POST /api/v1/platform/marketing/partners/:id/approve` | `marketing.manage` | Approve an applicant: issues their referral code and approves their payout destination |
+| `POST /api/v1/platform/marketing/partners/:id/reject` | `marketing.manage` | Reject an application with a reason the applicant reads |
+| `POST /api/v1/platform/marketing/partners/:id/suspend` | `marketing.manage` | Suspend a partner with a reason: their code stops crediting and they cannot withdraw |
+| `POST /api/v1/platform/marketing/partners/:id/reactivate` | `marketing.manage` | Reactivate a suspended partner once no withdrawal or review is open (409 otherwise) |
+| `PUT /api/v1/platform/marketing/partners/:id/payout-method` | `finance.manage` | Replace a partner's payout destination (bank, JazzCash or Easypaisa); the partner is told |
+| `GET /api/v1/platform/marketing/policy` | `marketing.view` or `finance.view` | The commission tiers, monthly bonuses and hold period |
+| `PUT /api/v1/platform/marketing/policy` | `marketing.manage` | Save the tier rates, bonus rewards (paisa) and hold days; rates and rewards may not decrease up the tiers. Applies to payments verified from then on |
+| `GET /api/v1/platform/marketing/ledger` | `marketing.view` or `finance.view` | Every referred pharmacy with its partner, first payment net of refunds, commission, release date and status |
+| `POST /api/v1/platform/marketing/commissions/:id/reverse` | `marketing.manage` | Reverse an unpaid commission with a reason the partner sees (409 once paid: refund the payment instead) |
+| `GET /api/v1/platform/marketing/withdrawals` | `marketing.view` or `finance.view` | Every withdrawal request; full payout accounts only for `finance.view` |
+| `POST /api/v1/platform/marketing/withdrawals/:id/approve` | `finance.manage` | Approve a request (409 while the partner is under review) |
+| `POST /api/v1/platform/marketing/withdrawals/:id/reject` | `finance.manage` | Reject a request with a reason; the balance returns to the partner |
+| `POST /api/v1/platform/marketing/withdrawals/:id/pay` | `finance.manage` | Record the transfer reference of an approved request: marks it paid and settles every commission and bonus in it |
+| `GET /api/v1/platform/marketing/reviews` | `marketing.view` | Risk reviews, open and closed, including the duplicate-pharmacy checks KSF opens itself |
+| `POST /api/v1/platform/marketing/reviews` | `marketing.manage` | Open a review on a partner with a reason: holds their payouts |
+| `POST /api/v1/platform/marketing/reviews/:id/clear` | `marketing.manage` | Close a review and release the partner's payouts |
+| `POST /api/v1/platform/marketing/reviews/:id/suspend` | `marketing.manage` | Close a review by suspending the partner |
+| `GET /api/v1/platform/marketing/resources` | `marketing.view` | The resources shared with partners, and the kinds allowed |
+| `POST /api/v1/platform/marketing/resources` | `marketing.manage` | Publish a training video, brochure, banner or guide (an HTTPS link); every active partner is told |
+| `DELETE /api/v1/platform/marketing/resources/:id` | `marketing.manage` | Remove a shared resource |
+
+#### Partner portal (2.12.0)
+
+For a signed-in marketing partner (an account created with `accountType: marketer`). Until KSF approves them only `me`, `profile`, `training` and the notifications answer; the rest return 403. An approved partner who is later suspended can still read everything, but only an active partner can change leads or request a withdrawal.
+
+| Endpoint | Who may call | What it does |
+|---|---|---|
+| `GET /api/v1/partner/me` | Partner | Their profile and status, code and link, payout destinations (masked), training, this month's figures and the commission policy |
+| `PUT /api/v1/partner/profile` | Partner | Send the profile for review: mobile, city, territory, optional CNIC and experience, payout destination, and agreement to the terms |
+| `PATCH /api/v1/partner/account` | Approved partner | Change their mobile number or city |
+| `GET /api/v1/partner/overview` | Approved partner | Signups, trials, paying pharmacies, balances, monthly commission, channels, trials ending in seven days and recent events |
+| `GET /api/v1/partner/analytics` | Approved partner | One month (`?month=YYYY-MM`): registrations by day and source, the lead funnel and conversion |
+| `GET /api/v1/partner/referrals` | Approved partner | The pharmacies registered with their code: status, plan, source, campaign and commission |
+| `GET /api/v1/partner/campaigns` | Approved partner | Registrations, paid conversions and commission by channel and by campaign |
+| `GET /api/v1/partner/leads` | Approved partner | Their leads; `?stage` and `?q` filter |
+| `POST /api/v1/partner/leads` | Active partner | Add a lead (pharmacy, area, owner, phone, source, stage, next follow-up, notes) with the pharmacy's consent |
+| `PATCH /api/v1/partner/leads/:id` | Active partner | Change a lead |
+| `POST /api/v1/partner/leads/:id/contact` | Active partner | Record a contact: what happened, the stage now and the next follow-up |
+| `DELETE /api/v1/partner/leads/:id` | Active partner | Delete a lead |
+| `GET /api/v1/partner/follow-ups` | Approved partner | Leads due today or overdue, and those due in the next seven days |
+| `GET /api/v1/partner/commissions` | Approved partner | Every commission and bonus with its rate, tier, release date and status |
+| `GET /api/v1/partner/wallet` | Approved partner | Balances (total, on hold, available, in a request, paid, owed), approved destinations, withdrawals, and whether a request can be made now |
+| `POST /api/v1/partner/withdrawals` | Active partner | Request the whole available balance to an approved destination (one open request at a time; not while under review) |
+| `GET /api/v1/partner/withdrawals/:id` | Approved partner | A withdrawal's statement: the commissions, bonuses and recoveries in it |
+| `GET /api/v1/partner/payouts` | Approved partner | What is eligible to withdraw, the payout destination and paid transfers |
+| `GET /api/v1/partner/targets` | Approved partner | This month's target and conversions, tier, next rate, estimated bonus, next milestone and bonus history |
+| `GET /api/v1/partner/leaderboard` | Approved partner | Partners ranked by paid conversions in a month (`?month=YYYY-MM`), first names only |
+| `GET /api/v1/partner/resources` | Approved partner | Their code, link and contact for the share tools, and the resources KSF has published |
+| `POST /api/v1/partner/training` | Partner | Answer one training question; returns whether it was right and the progress |
+| `GET /api/v1/partner/notifications` | Partner | Their notices, newest first, with unread and total counts |
+| `POST /api/v1/partner/notifications/:id/read` | Partner | Mark a notice read |
+| `POST /api/v1/partner/notifications/read-all` | Partner | Mark every notice read |
+
 ---
 
 ## Project layout
@@ -870,7 +936,7 @@ Stripe (`docs/PAYMENTS.md`).
 in it such as `ksf-x86j-6xq7t510v-ssam1.vercel.app`: each of those is one
 frozen build and never changes. The version is in the website's footer and in
 `/api/v1/health`, and the platform Overview (and a pharmacy's Settings ›
-System) compares the two: "Website 2.11.0 · Server 2.11.0 — up to date", or
+System) compares the two: "Website 2.12.0 · Server 2.12.0 — up to date", or
 what to do when they differ (on Vercel both deploy together from `main`:
 Vercel › Deployments).
 

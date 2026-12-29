@@ -226,15 +226,17 @@ export function StatCard({
 /* =============================== FORMS ================================== */
 
 export function Field({
-  label, required, hint, error, children, className = ''
+  label, required, hint, error, children, className = '', htmlFor
 }: {
   label?: ReactNode; required?: boolean; hint?: ReactNode; error?: string;
   children: ReactNode; className?: string;
+  /** The control the label names, so a screen reader announces it and a tap on the label focuses it. */
+  htmlFor?: string;
 }) {
   return (
     <div className={`field ${className}`}>
       {label && (
-        <label className="label">
+        <label className="label" htmlFor={htmlFor}>
           {label}{required && <span className="req" aria-hidden="true">*</span>}
         </label>
       )}
@@ -254,7 +256,8 @@ interface TextProps extends InputHTMLAttributes<HTMLInputElement> {
 export function TextInput({
   label, required, hint, error, prefix, suffix, icon, wrapClass, className = '', ...rest
 }: TextProps) {
-  const id = useId();
+  const generated = useId();
+  const id = rest.id ?? generated;
   const input = (
     <input
       id={id}
@@ -274,7 +277,7 @@ export function TextInput({
     )
     : input;
 
-  return <Field label={label} required={required} hint={hint} error={error} className={wrapClass}>{body}</Field>;
+  return <Field label={label} required={required} hint={hint} error={error} className={wrapClass} htmlFor={id}>{body}</Field>;
 }
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -287,9 +290,11 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 export function SelectInput({
   label, required, hint, error, options, placeholder, wrapClass, className = '', ...rest
 }: SelectProps) {
+  const generated = useId();
+  const id = rest.id ?? generated;
   return (
-    <Field label={label} required={required} hint={hint} error={error} className={wrapClass}>
-      <select className={`select ${error ? 'is-invalid' : ''} ${className}`} {...rest}>
+    <Field label={label} required={required} hint={hint} error={error} className={wrapClass} htmlFor={id}>
+      <select id={id} className={`select ${error ? 'is-invalid' : ''} ${className}`} {...rest}>
         {placeholder && <option value="">{placeholder}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
@@ -304,9 +309,11 @@ interface AreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 }
 
 export function TextArea({ label, required, hint, error, wrapClass, className = '', ...rest }: AreaProps) {
+  const generated = useId();
+  const id = rest.id ?? generated;
   return (
-    <Field label={label} required={required} hint={hint} error={error} className={wrapClass}>
-      <textarea className={`textarea ${error ? 'is-invalid' : ''} ${className}`} {...rest} />
+    <Field label={label} required={required} hint={hint} error={error} className={wrapClass} htmlFor={id}>
+      <textarea id={id} className={`textarea ${error ? 'is-invalid' : ''} ${className}`} {...rest} />
     </Field>
   );
 }

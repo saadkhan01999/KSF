@@ -6,7 +6,7 @@ Generated from the route table by `npm run api:inventory` — do not edit by han
 input never causes a server error); **Also tested in** lists the functional test
 files that call it by name.
 
-**276 endpoints:** 24 public, 22 for any signed-in person, 169 pharmacy, 61 platform console. All are under `/api/v1`; besides them the server answers `GET /api/v1/health` and `GET /api/v1/avatars/:id`.
+**328 endpoints:** 25 public, 22 for any signed-in person, 169 pharmacy, 87 platform console. All are under `/api/v1`; besides them the server answers `GET /api/v1/health` and `GET /api/v1/avatars/:id`.
 
 Who may call it: **anyone** (no sign-in); **signed in** (any account); **pharmacy:**
 signed in, inside a pharmacy, holding the permission named (a write also needs a
@@ -24,6 +24,21 @@ role holds the access named (`any` is every team member).
 | POST | `/api/v1/auth/two-factor` | anyone |  |  | security |
 | GET | `/api/v1/cron/maintenance` | anyone |  |  | plans |
 | GET | `/api/v1/dev/outbox` | anyone |  |  |  |
+| GET | `/api/v1/partner/commissions` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/follow-ups` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/leaderboard` | pharmacy: any member |  |  | partners |
+| DELETE | `/api/v1/partner/leads/:id` | pharmacy: any member |  |  | partners |
+| POST | `/api/v1/partner/leads/:id/contact` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/notifications` | pharmacy: any member |  |  | partners |
+| POST | `/api/v1/partner/notifications/:id/read` | pharmacy: any member |  |  |  |
+| POST | `/api/v1/partner/notifications/read-all` | pharmacy: any member |  |  |  |
+| GET | `/api/v1/partner/payouts` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/resources` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/targets` | pharmacy: any member |  |  | partners |
+| POST | `/api/v1/partner/training` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/wallet` | pharmacy: any member |  |  | partners |
+| POST | `/api/v1/partner/withdrawals` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/withdrawals/:id` | pharmacy: any member |  |  | partners |
 | GET | `/api/v1/payments/return/:provider` | anyone |  | yes (signed) | stripe |
 | POST | `/api/v1/payments/return/:provider` | anyone |  | yes (signed) | stripe |
 | POST | `/api/v1/payments/webhook/:provider` | anyone |  | yes (signed) | stripe |
@@ -31,13 +46,14 @@ role holds the access named (`any` is every team member).
 | GET | `/api/v1/public/events` | anyone |  |  | live |
 | POST | `/api/v1/public/password-strength` | anyone |  |  |  |
 | GET | `/api/v1/public/plans` | anyone |  |  | live, plans, security |
-| GET | `/api/v1/public/referral/:code` | anyone |  |  | referral-codes |
+| GET | `/api/v1/public/referral/:code` | anyone |  |  | partners, referral-codes |
 | POST | `/api/v1/public/visit` | anyone |  |  | wallet-insights |
+| POST | `/api/v1/register/account-type` | anyone |  |  | partners |
 | POST | `/api/v1/register/cancel` | anyone |  |  |  |
 | POST | `/api/v1/register/resend` | anyone |  |  |  |
-| POST | `/api/v1/register/start` | anyone |  |  | api, plans, referral-codes, wallet-insights |
-| GET | `/api/v1/register/state` | anyone |  |  |  |
-| POST | `/api/v1/register/verify-email` | anyone |  |  | api, plans, referral-codes, wallet-insights |
+| POST | `/api/v1/register/start` | anyone |  |  | api, partners, plans, referral-codes, wallet-insights |
+| GET | `/api/v1/register/state` | anyone |  |  | partners |
+| POST | `/api/v1/register/verify-email` | anyone |  |  | api, partners, plans, referral-codes, wallet-insights |
 | POST | `/api/v1/webhooks/payments/:provider` | anyone |  | yes (signed) |  |
 | POST | `/api/v1/account/2fa/disable` | signed in |  |  | security |
 | POST | `/api/v1/account/2fa/enable` | signed in |  |  | security |
@@ -52,8 +68,8 @@ role holds the access named (`any` is every team member).
 | POST | `/api/v1/account/sessions/logout-all` | signed in |  |  | security |
 | POST | `/api/v1/auth/change-password` | signed in |  |  | api |
 | GET | `/api/v1/auth/session` | signed in |  |  | api, platform-accounts, security |
-| POST | `/api/v1/auth/verify-identity` | signed in |  |  | api, plans, platform-accounts, security, stripe, wallet-insights |
-| GET | `/api/v1/bootstrap` | signed in |  |  | api |
+| POST | `/api/v1/auth/verify-identity` | signed in |  |  | api, partners, plans, platform-accounts, security, stripe, wallet-insights |
+| GET | `/api/v1/bootstrap` | signed in |  |  | api, partners |
 | GET | `/api/v1/events` | signed in |  |  | live |
 | PATCH | `/api/v1/me` | signed in |  |  | api |
 | POST | `/api/v1/me/email/confirm` | signed in |  |  | api |
@@ -109,7 +125,7 @@ role holds the access named (`any` is every team member).
 | GET | `/api/v1/customers/:id` | pharmacy: customers.read |  |  | api, selling-gst-loan |
 | PATCH | `/api/v1/customers/:id` | pharmacy: customers.write |  |  | api, selling-gst-loan |
 | POST | `/api/v1/customers/:id/payments` | pharmacy: pos.operate |  |  | api |
-| GET | `/api/v1/dashboard` | pharmacy: dashboard.view |  |  | api |
+| GET | `/api/v1/dashboard` | pharmacy: dashboard.view |  |  | api, partners |
 | GET | `/api/v1/day-close` | pharmacy: day-close.manage |  |  | api |
 | POST | `/api/v1/day-close` | pharmacy: day-close.manage |  |  | api |
 | GET | `/api/v1/day-close/:id` | pharmacy: day-close.manage |  |  | api, selling-gst-loan |
@@ -165,6 +181,16 @@ role holds the access named (`any` is every team member).
 | POST | `/api/v1/notifications/read-all` | pharmacy: any member |  |  |  |
 | GET | `/api/v1/notifications/recent` | pharmacy: any member |  |  |  |
 | POST | `/api/v1/notifications/refresh` | pharmacy: inventory.read |  |  |  |
+| PATCH | `/api/v1/partner/account` | pharmacy: any member |  |  |  |
+| GET | `/api/v1/partner/analytics` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/campaigns` | pharmacy: any member |  |  |  |
+| GET | `/api/v1/partner/leads` | pharmacy: any member |  |  | partners |
+| POST | `/api/v1/partner/leads` | pharmacy: any member |  |  | partners |
+| PATCH | `/api/v1/partner/leads/:id` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/me` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/overview` | pharmacy: any member |  |  | partners |
+| PUT | `/api/v1/partner/profile` | pharmacy: any member |  |  | partners |
+| GET | `/api/v1/partner/referrals` | pharmacy: any member |  |  | partners |
 | GET | `/api/v1/prescriptions` | pharmacy: prescriptions.read |  |  | api |
 | POST | `/api/v1/prescriptions` | pharmacy: prescriptions.read |  |  | api |
 | GET | `/api/v1/prescriptions/:id` | pharmacy: prescriptions.read |  |  | api |
@@ -242,6 +268,32 @@ role holds the access named (`any` is every team member).
 | GET | `/api/v1/platform/help` | platform: platform.help |  |  | api |
 | GET | `/api/v1/platform/income` | platform: platform.finance.view |  |  | api |
 | GET | `/api/v1/platform/invoices/:id` | platform: platform.finance.view |  |  | stripe |
+| GET | `/api/v1/platform/marketing/activity` | platform: platform.marketing.view |  |  |  |
+| POST | `/api/v1/platform/marketing/commissions/:id/reverse` | platform: platform.marketing.manage |  |  |  |
+| GET | `/api/v1/platform/marketing/ledger` | platform: platform.marketing.view,platform.finance.view |  |  | partners |
+| GET | `/api/v1/platform/marketing/overview` | platform: platform.marketing.view |  |  | partners |
+| GET | `/api/v1/platform/marketing/partners` | platform: platform.marketing.view |  |  | partners, qa-sweep |
+| POST | `/api/v1/platform/marketing/partners` | platform: platform.marketing.manage |  |  | partners, qa-sweep |
+| GET | `/api/v1/platform/marketing/partners/:id` | platform: platform.marketing.view |  |  | partners |
+| PATCH | `/api/v1/platform/marketing/partners/:id` | platform: platform.marketing.manage |  |  | partners |
+| POST | `/api/v1/platform/marketing/partners/:id/approve` | platform: platform.marketing.manage |  |  | partners |
+| PUT | `/api/v1/platform/marketing/partners/:id/payout-method` | platform: platform.finance.manage |  |  | partners |
+| POST | `/api/v1/platform/marketing/partners/:id/reactivate` | platform: platform.marketing.manage |  |  | partners |
+| POST | `/api/v1/platform/marketing/partners/:id/reject` | platform: platform.marketing.manage |  |  |  |
+| POST | `/api/v1/platform/marketing/partners/:id/suspend` | platform: platform.marketing.manage |  |  | partners |
+| GET | `/api/v1/platform/marketing/policy` | platform: platform.marketing.view,platform.finance.view |  |  | partners |
+| PUT | `/api/v1/platform/marketing/policy` | platform: platform.marketing.manage |  |  | partners |
+| GET | `/api/v1/platform/marketing/resources` | platform: platform.marketing.view |  |  | partners |
+| POST | `/api/v1/platform/marketing/resources` | platform: platform.marketing.manage |  |  | partners |
+| DELETE | `/api/v1/platform/marketing/resources/:id` | platform: platform.marketing.manage |  |  |  |
+| GET | `/api/v1/platform/marketing/reviews` | platform: platform.marketing.view |  |  | partners |
+| POST | `/api/v1/platform/marketing/reviews` | platform: platform.marketing.manage |  |  | partners |
+| POST | `/api/v1/platform/marketing/reviews/:id/clear` | platform: platform.marketing.manage |  |  | partners |
+| POST | `/api/v1/platform/marketing/reviews/:id/suspend` | platform: platform.marketing.manage |  |  |  |
+| GET | `/api/v1/platform/marketing/withdrawals` | platform: platform.marketing.view,platform.finance.view |  |  | partners |
+| POST | `/api/v1/platform/marketing/withdrawals/:id/approve` | platform: platform.finance.manage |  |  | partners |
+| POST | `/api/v1/platform/marketing/withdrawals/:id/pay` | platform: platform.finance.manage |  |  | partners |
+| POST | `/api/v1/platform/marketing/withdrawals/:id/reject` | platform: platform.finance.manage |  |  | partners |
 | DELETE | `/api/v1/platform/me/avatar` | platform: any |  |  |  |
 | PUT | `/api/v1/platform/me/avatar` | platform: any |  |  |  |
 | POST | `/api/v1/platform/medicine-directory` | platform: platform.medicines.manage |  |  | directory |
@@ -249,19 +301,19 @@ role holds the access named (`any` is every team member).
 | PATCH | `/api/v1/platform/medicine-directory/:id` | platform: platform.medicines.manage |  |  | directory, security |
 | POST | `/api/v1/platform/medicine-directory/:id/verify` | platform: platform.medicines.manage |  |  | directory |
 | POST | `/api/v1/platform/medicine-directory/import` | platform: platform.medicines.manage |  |  | directory, security |
-| GET | `/api/v1/platform/notifications` | platform: any |  |  | api |
+| GET | `/api/v1/platform/notifications` | platform: any |  |  | api, partners |
 | POST | `/api/v1/platform/notifications/:id/read` | platform: any |  |  |  |
 | POST | `/api/v1/platform/notifications/read-all` | platform: any |  |  | api |
 | GET | `/api/v1/platform/overview` | platform: platform.overview |  |  | api |
-| POST | `/api/v1/platform/payments/:id/refund` | platform: platform.finance.manage |  |  | platform-accounts, stripe |
+| POST | `/api/v1/platform/payments/:id/refund` | platform: platform.finance.manage |  |  | partners, platform-accounts, stripe |
 | GET | `/api/v1/platform/payments/attempts` | platform: platform.finance.view |  |  | plans |
 | POST | `/api/v1/platform/payments/attempts/:id/verify` | platform: platform.finance.manage |  |  | plans |
 | GET | `/api/v1/platform/payments/providers` | platform: platform.finance.view |  |  | platform-accounts |
 | POST | `/api/v1/platform/payments/reconcile` | platform: platform.finance.manage |  |  |  |
 | GET | `/api/v1/platform/pharmacies` | platform: platform.pharmacies.view |  |  | api |
-| GET | `/api/v1/platform/pharmacies/:id` | platform: platform.pharmacies.view |  |  | api, live, plans, platform-accounts, referral-codes, security, wallet-insights |
-| PATCH | `/api/v1/platform/pharmacies/:id` | platform: platform.pharmacies.manage |  |  | api, live, plans, platform-accounts, referral-codes, security, wallet-insights |
-| POST | `/api/v1/platform/pharmacies/:id/payments` | platform: platform.finance.manage |  |  | api, plans, platform-accounts |
+| GET | `/api/v1/platform/pharmacies/:id` | platform: platform.pharmacies.view |  |  | api, live, partners, plans, platform-accounts, referral-codes, security, wallet-insights |
+| PATCH | `/api/v1/platform/pharmacies/:id` | platform: platform.pharmacies.manage |  |  | api, live, partners, plans, platform-accounts, referral-codes, security, wallet-insights |
+| POST | `/api/v1/platform/pharmacies/:id/payments` | platform: platform.finance.manage |  |  | api, partners, plans, platform-accounts |
 | POST | `/api/v1/platform/pharmacies/:id/referral-code` | platform: platform.pharmacies.manage |  |  | referral-codes |
 | GET | `/api/v1/platform/pharmacies/:id/referrals` | platform: platform.pharmacies.view |  |  | referral-codes |
 | POST | `/api/v1/platform/pharmacies/:id/status` | platform: platform.pharmacies.manage |  |  | api |
@@ -272,7 +324,7 @@ role holds the access named (`any` is every team member).
 | GET | `/api/v1/platform/referral-codes` | platform: platform.pharmacies.view |  |  | referral-codes |
 | POST | `/api/v1/platform/referrals/:id/approve` | platform: platform.pharmacies.manage |  |  | wallet-insights |
 | POST | `/api/v1/platform/referrals/:id/reject` | platform: platform.pharmacies.manage |  |  | wallet-insights |
-| POST | `/api/v1/platform/refunds/:id/complete` | platform: platform.finance.manage |  |  | platform-accounts |
+| POST | `/api/v1/platform/refunds/:id/complete` | platform: platform.finance.manage |  |  | partners, platform-accounts |
 | GET | `/api/v1/platform/security` | platform: platform.activity |  |  |  |
 | GET | `/api/v1/platform/support/agents` | platform: platform.support |  |  | api |
 | GET | `/api/v1/platform/support/tickets` | platform: platform.support |  |  | api |

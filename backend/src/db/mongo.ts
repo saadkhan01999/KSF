@@ -197,6 +197,16 @@ export const col = {
   platformRoles: c<T.PlatformRole>('platform_roles'),
   avatars: c<T.Avatar>('avatars'),
 
+  partners: c<T.Partner>('partners'),
+  partnerCommissions: c<T.PartnerCommission>('partner_commissions'),
+  partnerBonuses: c<T.PartnerBonus>('partner_bonuses'),
+  partnerWithdrawals: c<T.PartnerWithdrawal>('partner_withdrawals'),
+  partnerReviews: c<T.PartnerReview>('partner_reviews'),
+  partnerResources: c<T.PartnerResource>('partner_resources'),
+  partnerLeads: c<T.PartnerLead>('partner_leads'),
+  partnerEvents: c<T.PartnerEvent>('partner_events'),
+  partnerPolicy: c<T.PartnerPolicy>('partner_policy'),
+
   /** A collection chosen at run time — only the importer and its rollback need this. */
   raw: (name: string): Collection<Document & { _id: string }> => db().collection<Document & { _id: string }>(name)
 };

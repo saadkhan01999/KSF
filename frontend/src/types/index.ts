@@ -24,6 +24,8 @@ export interface SessionUser {
   isPlatformAdmin: boolean;
   /** A member of the Super Admin's team: the platform console, with their role's permissions. */
   isPlatformStaff?: boolean;
+  /** A marketing partner (2.12.0): the partner portal, no pharmacy. */
+  isMarketer?: boolean;
   jobTitle?: string | null;
   /** Their photo, when they have one. */
   avatarUrl?: string | null;
@@ -67,6 +69,8 @@ export interface Badges {
   messagesUnread: number;
   /** Requests to KSF support with an answer waiting (pharmacy) or open (platform). */
   supportOpen?: number;
+  /** Marketing partners waiting for approval (platform console, 2.12.0). */
+  partnersPending?: number;
   /** Pharmacies on the platform (platform console only). */
   pharmacies?: number;
 }
@@ -76,6 +80,10 @@ export interface ThemeOption { key: string; name: string; description?: string; 
 export interface Bootstrap {
   /** True for the platform console: no pharmacy, platform badges. */
   platform: boolean;
+  /** True for a marketing partner's portal (2.12.0). */
+  partner?: boolean;
+  /** The partner's own status and code, so the menu matches what they may open. */
+  partnerAccount?: { status: 'profile' | 'pending' | 'active' | 'suspended' | 'rejected'; code: string | null; name: string };
   supportMode?: boolean;
   pharmacy: Pharmacy;
   branches: Branch[];

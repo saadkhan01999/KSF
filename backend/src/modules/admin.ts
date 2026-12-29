@@ -30,18 +30,33 @@ accountRoute('GET', '/api/v1/bootstrap', async (ctx) => {
     themes: THEMES.map((theme) => ({ ...theme }))
   };
 
+  /* A marketing partner: their own portal, their own notices. */
+  if (ctx.isMarketer) {
+    const [notifications, partner] = await Promise.all([
+      col.notifications().countDocuments({ pharmacy_id: null, user_id: ctx.user.id, is_read: 0 }),
+      col.partners().findOne({ user_id: ctx.user.id }, { projection: { status: 1, code: 1, name: 1 } })
+    ]);
+    return {
+      ...common, platform: false, partner: true, pharmacy: null, branches: [], settings: {},
+      partnerAccount: partner ? { status: partner.status, code: partner.code, name: partner.name } : null,
+      badges: { notifications, prescriptionsPending: 0, lowStock: 0, expiring: 0, purchasesOpen: 0, messagesUnread: 0, supportOpen: 0, pharmacies: 0 },
+      theme: await effectiveTheme(ctx.user, ctx.permissions, null), pharmacyTheme: null
+    };
+  }
+
   if (!ctx.pharmacyId) {
     const may = (key: string) => ctx.isPlatformAdmin || ctx.platformPermissions.has(key);
-    const [openTickets, pharmacies, notifications] = await Promise.all([
+    const [openTickets, pharmacies, partnersPending, notifications] = await Promise.all([
       may('platform.support') ? col.supportTickets().countDocuments({ status: { $in: ['open', 'in_progress'] } }) : 0,
       may('platform.pharmacies.view') ? col.pharmacies().countDocuments({}) : 0,
+      may('platform.marketing.manage') ? col.partners().countDocuments({ status: 'pending' }) : 0,
       ctx.isPlatformAdmin || ctx.isPlatformStaff
         ? col.notifications().countDocuments(unreadPlatformNotices({ userId: ctx.user.id, isPlatformAdmin: ctx.isPlatformAdmin, platformPermissions: ctx.platformPermissions }))
         : 0
     ]);
     return {
       ...common, platform: true, pharmacy: null, branches: [], settings: {},
-      badges: { notifications, prescriptionsPending: 0, lowStock: 0, expiring: 0, purchasesOpen: 0, messagesUnread: 0, supportOpen: openTickets, pharmacies },
+      badges: { notifications, prescriptionsPending: 0, lowStock: 0, expiring: 0, purchasesOpen: 0, messagesUnread: 0, supportOpen: openTickets, pharmacies, partnersPending },
       theme: await effectiveTheme(ctx.user, ctx.permissions, null), pharmacyTheme: null
     };
   }

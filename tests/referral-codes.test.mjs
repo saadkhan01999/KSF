@@ -41,7 +41,7 @@ describe('referral codes issued by the Super Admin', { skip }, () => {
     return client;
   };
   const finish = async (client, email, name, city) => {
-    const reply = await client.post('/api/v1/register/verify-email', { code: await codeFor(client, email) }, 201);
+    const reply = await client.post('/api/v1/register/verify-email', { code: await codeFor(client, email), accountType: 'pharmacy' }, 201);
     client.token = reply.accessToken;
     await client.patch('/api/v1/settings', { pharmacy: { name, city } });
     return { client, pharmacyId: reply.data.pharmacyId };
