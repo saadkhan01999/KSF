@@ -65,7 +65,7 @@ export function rangeOf(query: URLSearchParams, defaultDays = 30): Range {
    counts cannot be filled with made-up addresses. */
 export const SITE_PATHS = [
   '/', '/product', '/features', '/pricing', '/about', '/subscription', '/register', '/login', '/forgot-password',
-  '/reset-password', '/privacy', '/terms', '/refunds', '/support', '/directory'
+  '/reset-password', '/privacy', '/terms', '/refunds', '/support', '/directory', '/marketers'
 ] as const;
 
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python-requests|httpclient|preview/i;

@@ -17,7 +17,7 @@ import type { Partner, PartnerLead, PayoutMethod, Pharmacy } from '../db/types.j
 import { HttpError, bad, missing } from '../core/errors.js';
 import { notify } from '../core/trails.js';
 import { isCnic, isEmail, isPkPhone, nowIso, randomUUID, sanitiseText, toStr } from '../core/util.js';
-import { partnerRoute, type SignedInCtx } from '../http/router.js';
+import { partnerRoute, publicRoute, type SignedInCtx } from '../http/router.js';
 import {
   LEAD_SOURCES, LEAD_STAGES, PAYOUT_KINDS, SOURCES, TRAINING, bonusFor, maskAccount, monthBounds, monthOf, nextBonus, rateFor,
   shortPartnerName, tierFor, type Policy
@@ -26,7 +26,7 @@ import {
   activePartner, balances, digits, getPolicy, openReviewFor, partnerEvent, partnerLink, partnerOfUser, readablePartner,
   requestWithdrawal
 } from '../services/partners.js';
-import { listPlans } from '../services/subscriptions.js';
+import { listPlans, trialLength, trialPlan } from '../services/subscriptions.js';
 
 /* ------------------------------------------------------------------ helpers */
 export const pkToday = (): string => new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10);
@@ -157,6 +157,17 @@ function channelTable(rows: ReferralRow[]) {
     key, label: SOURCES[key] ?? key, ...value, conversion: value.registrations ? Math.round((value.paid / value.registrations) * 1000) / 10 : 0
   })).sort((a, b) => b.registrations - a.registrations);
 }
+
+/* ============================ PUBLIC WEBSITE ============================ */
+/* The programme's rules as the website's page for marketers shows them: the
+   tiers, the monthly bonuses and the hold, exactly as the Super Admin set
+   them, and the free trial a referred pharmacy starts on. Nothing about any
+   partner, pharmacy or amount earned is in it. */
+publicRoute('GET', '/api/v1/public/partner-programme', async () => {
+  const [policy, trial] = await Promise.all([getPolicy(), trialPlan()]);
+  const rules = policyView(policy);
+  return { data: { tiers: rules.tiers, bonuses: rules.bonuses, holdDays: rules.holdDays, trialDays: trialLength(trial) } };
+});
 
 /* ================================== ME ================================== */
 partnerRoute('GET', '/api/v1/partner/me', async (ctx) => {

@@ -27,6 +27,7 @@ const Product = lazy(() => import('./pages/site/Product'));
 const Features = lazy(() => import('./pages/site/Features'));
 const Pricing = lazy(() => import('./pages/site/Pricing'));
 const About = lazy(() => import('./pages/site/About'));
+const Marketers = lazy(() => import('./pages/site/Marketers'));
 const Subscription = lazy(() => import('./pages/site/Subscription'));
 const Legal = lazy(() => import('./pages/site/Legal'));
 const Register = lazy(() => import('./pages/onboarding/Register'));
@@ -292,6 +293,7 @@ function Public() {
         <Route path="/features" element={<Features />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/about" element={<About />} />
+        <Route path="/marketers" element={<Marketers />} />
         <Route path="/privacy" element={<Legal doc="privacy" />} />
         <Route path="/terms" element={<Legal doc="terms" />} />
         <Route path="/refunds" element={<Legal doc="refunds" />} />
@@ -328,7 +330,7 @@ export default function App() {
     const titles: Record<string, string> = {
       '/': 'Pharmacy Management System',
       '/product': 'The product', '/features': 'Features', '/pricing': 'Pricing',
-      '/about': 'About', '/subscription': 'Subscription',
+      '/about': 'About', '/marketers': 'For marketers', '/subscription': 'Subscription',
       '/privacy': 'Privacy', '/terms': 'Terms of service',
       '/refunds': 'Refunds and cancellation', '/support': 'Support',
       '/day-close': 'Close the Day',

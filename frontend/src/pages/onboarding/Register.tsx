@@ -90,7 +90,9 @@ export default function Register() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<'details' | 'verify' | 'type' | 'done'>('details');
-  const [accountType, setAccountType] = useState<AccountType | null>(null);
+  /* Arriving from the website's page for marketers (?as=marketer) chooses
+     Marketer on the last step already; it is still the person's to confirm. */
+  const [accountType, setAccountType] = useState<AccountType | null>(() => (params.get('as') === 'marketer' ? 'marketer' : null));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState<RegistrationState | null>(null);

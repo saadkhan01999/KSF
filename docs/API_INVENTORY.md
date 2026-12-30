@@ -6,9 +6,10 @@ Generated from the route table by `npm run api:inventory` — do not edit by han
 input never causes a server error); **Also tested in** lists the functional test
 files that call it by name.
 
-**328 endpoints:** 25 public, 22 for any signed-in person, 169 pharmacy, 87 platform console. All are under `/api/v1`; besides them the server answers `GET /api/v1/health` and `GET /api/v1/avatars/:id`.
+**329 endpoints:** 26 public, 22 for any signed-in person, 25 marketing partner portal, 169 pharmacy, 87 platform console. All are under `/api/v1`; besides them the server answers `GET /api/v1/health` and `GET /api/v1/avatars/:id`.
 
-Who may call it: **anyone** (no sign-in); **signed in** (any account); **pharmacy:**
+Who may call it: **anyone** (no sign-in); **signed in** (any account); **marketing
+partner** (a marketer account; the README says which also need KSF's approval); **pharmacy:**
 signed in, inside a pharmacy, holding the permission named (a write also needs a
 working plan); **platform:** the Super Admin (`owner`) or a KSF team member whose
 role holds the access named (`any` is every team member).
@@ -24,26 +25,12 @@ role holds the access named (`any` is every team member).
 | POST | `/api/v1/auth/two-factor` | anyone |  |  | security |
 | GET | `/api/v1/cron/maintenance` | anyone |  |  | plans |
 | GET | `/api/v1/dev/outbox` | anyone |  |  |  |
-| GET | `/api/v1/partner/commissions` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/follow-ups` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/leaderboard` | pharmacy: any member |  |  | partners |
-| DELETE | `/api/v1/partner/leads/:id` | pharmacy: any member |  |  | partners |
-| POST | `/api/v1/partner/leads/:id/contact` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/notifications` | pharmacy: any member |  |  | partners |
-| POST | `/api/v1/partner/notifications/:id/read` | pharmacy: any member |  |  |  |
-| POST | `/api/v1/partner/notifications/read-all` | pharmacy: any member |  |  |  |
-| GET | `/api/v1/partner/payouts` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/resources` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/targets` | pharmacy: any member |  |  | partners |
-| POST | `/api/v1/partner/training` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/wallet` | pharmacy: any member |  |  | partners |
-| POST | `/api/v1/partner/withdrawals` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/withdrawals/:id` | pharmacy: any member |  |  | partners |
 | GET | `/api/v1/payments/return/:provider` | anyone |  | yes (signed) | stripe |
 | POST | `/api/v1/payments/return/:provider` | anyone |  | yes (signed) | stripe |
 | POST | `/api/v1/payments/webhook/:provider` | anyone |  | yes (signed) | stripe |
 | GET | `/api/v1/public/brand` | anyone |  |  |  |
 | GET | `/api/v1/public/events` | anyone |  |  | live |
+| GET | `/api/v1/public/partner-programme` | anyone |  |  | partners |
 | POST | `/api/v1/public/password-strength` | anyone |  |  |  |
 | GET | `/api/v1/public/plans` | anyone |  |  | live, plans, security |
 | GET | `/api/v1/public/referral/:code` | anyone |  |  | partners, referral-codes |
@@ -77,6 +64,31 @@ role holds the access named (`any` is every team member).
 | GET | `/api/v1/me/sessions` | signed in |  |  |  |
 | GET | `/api/v1/medicine-directory` | signed in |  |  | directory, qa-sweep |
 | GET | `/api/v1/medicine-directory/:id` | signed in |  |  | directory |
+| PATCH | `/api/v1/partner/account` | marketing partner |  |  |  |
+| GET | `/api/v1/partner/analytics` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/campaigns` | marketing partner |  |  |  |
+| GET | `/api/v1/partner/commissions` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/follow-ups` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/leaderboard` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/leads` | marketing partner |  |  | partners |
+| POST | `/api/v1/partner/leads` | marketing partner |  |  | partners |
+| DELETE | `/api/v1/partner/leads/:id` | marketing partner |  |  | partners |
+| PATCH | `/api/v1/partner/leads/:id` | marketing partner |  |  | partners |
+| POST | `/api/v1/partner/leads/:id/contact` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/me` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/notifications` | marketing partner |  |  | partners |
+| POST | `/api/v1/partner/notifications/:id/read` | marketing partner |  |  |  |
+| POST | `/api/v1/partner/notifications/read-all` | marketing partner |  |  |  |
+| GET | `/api/v1/partner/overview` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/payouts` | marketing partner |  |  | partners |
+| PUT | `/api/v1/partner/profile` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/referrals` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/resources` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/targets` | marketing partner |  |  | partners |
+| POST | `/api/v1/partner/training` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/wallet` | marketing partner |  |  | partners |
+| POST | `/api/v1/partner/withdrawals` | marketing partner |  |  | partners |
+| GET | `/api/v1/partner/withdrawals/:id` | marketing partner |  |  | partners |
 | GET | `/api/v1/account/audit` | pharmacy: audit.read |  |  | accounting |
 | GET | `/api/v1/account/audit-integrity` | pharmacy: audit.read |  |  |  |
 | GET | `/api/v1/account/export` | pharmacy: settings.read |  |  |  |
@@ -181,16 +193,6 @@ role holds the access named (`any` is every team member).
 | POST | `/api/v1/notifications/read-all` | pharmacy: any member |  |  |  |
 | GET | `/api/v1/notifications/recent` | pharmacy: any member |  |  |  |
 | POST | `/api/v1/notifications/refresh` | pharmacy: inventory.read |  |  |  |
-| PATCH | `/api/v1/partner/account` | pharmacy: any member |  |  |  |
-| GET | `/api/v1/partner/analytics` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/campaigns` | pharmacy: any member |  |  |  |
-| GET | `/api/v1/partner/leads` | pharmacy: any member |  |  | partners |
-| POST | `/api/v1/partner/leads` | pharmacy: any member |  |  | partners |
-| PATCH | `/api/v1/partner/leads/:id` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/me` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/overview` | pharmacy: any member |  |  | partners |
-| PUT | `/api/v1/partner/profile` | pharmacy: any member |  |  | partners |
-| GET | `/api/v1/partner/referrals` | pharmacy: any member |  |  | partners |
 | GET | `/api/v1/prescriptions` | pharmacy: prescriptions.read |  |  | api |
 | POST | `/api/v1/prescriptions` | pharmacy: prescriptions.read |  |  | api |
 | GET | `/api/v1/prescriptions/:id` | pharmacy: prescriptions.read |  |  | api |

@@ -365,6 +365,15 @@ describe('marketing partners, from sign-up to payout', { skip }, () => {
     assert.equal(saved.data.holdDays, 7);
     assert.equal((await marketer.get('/api/v1/partner/targets')).policy.tiers[1].rate, 13);
 
+    /* The website's page for marketers shows the same rules to anyone, and nothing else. */
+    const programme = await new Client(server.base).get('/api/v1/public/partner-programme');
+    assert.deepEqual(Object.keys(programme.data).sort(), ['bonuses', 'holdDays', 'tiers', 'trialDays']);
+    assert.deepEqual(programme.data.tiers.map((tier) => [tier.name, tier.from, tier.to, tier.rate]),
+      [['Bronze', 1, 5, 10], ['Silver', 6, 15, 13], ['Gold', 16, 30, 15], ['Platinum', 31, null, 18]]);
+    assert.deepEqual(programme.data.bonuses.map((bonus) => bonus.amount_paisa), [100_000, 300_000, 750_000, 1_500_000]);
+    assert.equal(programme.data.holdDays, 7);
+    assert.ok(programme.data.trialDays > 0);
+
     await admin.post('/api/v1/platform/marketing/resources', { title: 'KSF walkthrough', url: 'http://example.com/video' }, 400);
     await admin.post('/api/v1/platform/marketing/resources', { title: 'KSF walkthrough', url: 'https://example.com/video', kind: 'video' }, 201);
     const resources = await marketer.get('/api/v1/partner/resources');

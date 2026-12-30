@@ -23,7 +23,8 @@ const LINKS = [
   { to: '/product', label: 'Product' },
   { to: '/features', label: 'Features' },
   { to: '/pricing', label: 'Pricing' },
-  { to: '/about', label: 'About' }
+  { to: '/about', label: 'About' },
+  { to: '/marketers', label: 'Marketers' }
 ];
 
 export function SiteHeader() {
@@ -99,9 +100,13 @@ export function SiteCta({
   title = 'Bring your pharmacy onto KSF',
   body = 'Fifteen days of the full system, free — then Pro or Diamond Annual, with full access on both. Your data is yours either way.',
   primary = 'Start free trial',
-  secondary = 'Sign in'
+  secondary = 'Sign in',
+  to = '/register',
+  note = 'No card needed to start. The first fifteen days are free.'
 }: {
   title?: string; body?: string; primary?: string; secondary?: string;
+  /** Where the main button goes, and the line under it; the page for marketers sets its own. */
+  to?: string; note?: string;
 }) {
   return (
     <section className="site-cta" data-reveal>
@@ -110,15 +115,13 @@ export function SiteCta({
         <h2>{title}</h2>
         <p>{body}</p>
         <div className="site-cta-actions">
-          <Link to="/register" className="btn btn-primary btn-lg btn-pill">
+          <Link to={to} className="btn btn-primary btn-lg btn-pill">
             {primary}
             <span className="arrow"><ArrowUpRight /></span>
           </Link>
           <Link to="/login" className="btn btn-secondary btn-lg btn-pill">{secondary}</Link>
         </div>
-        <p className="site-cta-note">
-          No card needed to start. The first fifteen days are free.
-        </p>
+        <p className="site-cta-note">{note}</p>
       </div>
     </section>
   );
@@ -173,6 +176,7 @@ export function SiteFooter() {
           <Link to="/login">Sign in</Link>
           <Link to="/features#migration">Bring your data across</Link>
           <Link to="/pricing#referral">Referral programme</Link>
+          <Link to="/marketers">Become a marketer</Link>
         </div>
 
         <div className="site-footer-col">

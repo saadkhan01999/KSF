@@ -3,6 +3,33 @@
 All notable changes to KSF Pharmacy Management System. Dates are in
 Pakistan Standard Time.
 
+## [2.12.1] — 2026-12-30
+
+The public website gains a page for marketers. Nothing else on the website
+changes: one more item in the menu and one more link in the footer lead to
+it.
+
+### The page for marketers (`/marketers`)
+- What the marketing partner programme is, how a shared link or code turns
+  into a commission, step by step, and how a marketer is paid.
+- The commission tiers, monthly bonuses and hold period are read live from
+  the policy the Super Admin sets, and a worked example uses the live plan
+  prices, so the page never shows a stale rate.
+- What the partner portal gives a marketer, the rules (what counts and what
+  does not), and the questions marketers ask.
+- "Sign up as a marketer" opens registration with Marketer already chosen
+  on the account-type step; the person still confirms it.
+- **Marketers** in the website's menu and **Become a marketer** in the
+  footer. Visits to the page are counted in the Super Admin's website
+  analytics like every other page.
+- New endpoint `GET /api/v1/public/partner-programme`: the tiers, bonuses,
+  hold and trial length, and nothing about any partner or pharmacy.
+
+### Documentation
+- `docs/API_INVENTORY.md` now labels the partner portal's 25 routes as
+  "marketing partner" (they were shown as pharmacy routes) and counts them
+  in its summary.
+
 ## [2.12.0] — 2026-12-29
 
 The marketing partner programme: people who bring pharmacies to KSF sign

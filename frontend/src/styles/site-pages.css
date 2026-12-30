@@ -1121,3 +1121,118 @@
   font-size: var(--fs-sm); line-height: 1.6;
 }
 .prose .legal-note svg { flex: 0 0 auto; margin-top: 2px; }
+
+/* ------------------------------- marketers ------------------------------- */
+/* The page for marketers (/marketers). Its own pieces only; everything else
+   on it is the website's shared bands, steps, pillars and questions. */
+
+.mk-hero-points {
+  list-style: none;
+  padding: 0;
+  margin: var(--s-6) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2) var(--s-5);
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+.mk-hero-points li { display: inline-flex; align-items: center; gap: 6px; }
+.mk-hero-points svg { color: var(--brand-600); flex: none; }
+
+.mk-tiers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.mk-tier {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: var(--s-6) var(--s-5) var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  transition: transform var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease);
+}
+.mk-tier::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--mk-tier, var(--brand-500));
+}
+.mk-tier:hover { transform: translateY(-3px); box-shadow: var(--sh-md); }
+.mk-tier.is-bronze { --mk-tier: #b87333; }
+.mk-tier.is-silver { --mk-tier: #9aa4b2; }
+.mk-tier.is-gold { --mk-tier: #d4a017; }
+.mk-tier.is-platinum { --mk-tier: var(--brand-600); }
+.mk-tier-name { font-size: var(--fs-sm); font-weight: 600; color: var(--text-soft); text-transform: uppercase; letter-spacing: .06em; }
+.mk-tier-rate { font-size: clamp(2rem, 4vw, 2.6rem); line-height: 1; letter-spacing: -.03em; color: var(--text); }
+.mk-tier-range { font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.5; }
+
+.mk-money {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+.mk-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  padding: var(--s-6);
+  min-width: 0;
+}
+.mk-panel h3 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); margin-bottom: var(--s-2); }
+.mk-panel h3 svg { color: var(--brand-600); flex: none; }
+.mk-panel > p { color: var(--text-soft); line-height: 1.62; }
+
+.mk-bonuses, .mk-examples { list-style: none; padding: 0; margin: var(--s-4) 0 0; display: grid; }
+.mk-bonuses li, .mk-examples li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 10px 0;
+  border-top: 1px solid var(--line-faint);
+}
+.mk-bonuses li:first-child, .mk-examples li:first-child { border-top: 0; }
+.mk-bonuses span { color: var(--text-soft); }
+.mk-bonuses strong { font-variant-numeric: tabular-nums; }
+.mk-examples li { flex-direction: column; align-items: stretch; gap: 4px; }
+.mk-examples li > span:first-child { color: var(--text-soft); }
+.mk-earn { color: var(--text-soft); }
+.mk-earn strong { color: var(--ok-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-nowrap { white-space: nowrap; }
+.mk-fineprint { margin-top: var(--s-4); font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.6; }
+
+.mk-portal-note, .mk-rules-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  max-width: 720px;
+  margin: var(--s-6) auto 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+.mk-portal-note svg, .mk-rules-note svg { color: var(--brand-600); flex: none; margin-top: 3px; }
+
+@media (max-width: 1024px) {
+  .mk-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .mk-money { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .mk-tiers { gap: var(--s-3); }
+  .mk-tier { padding: var(--s-5) var(--s-4) var(--s-4); }
+  .mk-panel { padding: var(--s-5); }
+  .mk-bonuses li { flex-wrap: wrap; }
+  .mk-hero-points { flex-direction: column; align-items: center; }
+}
