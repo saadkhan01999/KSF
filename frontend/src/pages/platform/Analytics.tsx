@@ -28,7 +28,7 @@ import { PlanBadge, initials } from './insights-shared';
 import { ReferralCodesCard } from './referral-codes';
 
 const PAGE_NAMES: Record<string, string> = {
-  '/': 'Home', '/product': 'Product', '/features': 'Features', '/pricing': 'Pricing', '/about': 'About', '/subscription': 'How subscriptions work',
+  '/': 'Home', '/product': 'Product', '/features': 'Features', '/pricing': 'Pricing', '/about': 'About', '/marketers': 'For marketers', '/subscription': 'How subscriptions work',
   '/register': 'Register', '/login': 'Sign in', '/forgot-password': 'Forgotten password', '/reset-password': 'Reset password', '/privacy': 'Privacy',
   '/terms': 'Terms', '/refunds': 'Refunds', '/support': 'Support', '/directory': 'Medicine directory', '/other': 'Other addresses'
 };

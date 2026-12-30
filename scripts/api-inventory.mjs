@@ -43,10 +43,11 @@ const who = (route) => {
   if (route.access === 'public') return 'anyone';
   if (route.access === 'account') return 'signed in';
   if (route.access === 'platform') return `platform: ${route.platform}`;
+  if (route.access === 'partner') return 'marketing partner';
   return route.permission ? `pharmacy: ${route.permission}` : 'pharmacy: any member';
 };
 
-const order = { public: 0, account: 1, pharmacy: 2, platform: 3 };
+const order = { public: 0, account: 1, partner: 2, pharmacy: 3, platform: 4 };
 const rows = [...routes].sort((a, b) => order[a.access] - order[b.access] || a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
 const count = (access) => routes.filter((route) => route.access === access).length;
 
@@ -60,10 +61,11 @@ const lines = [
   'files that call it by name.',
   '',
   `**${routes.length} endpoints:** ${count('public')} public, ${count('account')} for any signed-in person, ` +
-    `${count('pharmacy')} pharmacy, ${count('platform')} platform console. All are under \`/api/v1\`; ` +
+    `${count('partner')} marketing partner portal, ${count('pharmacy')} pharmacy, ${count('platform')} platform console. All are under \`/api/v1\`; ` +
     'besides them the server answers `GET /api/v1/health` and `GET /api/v1/avatars/:id`.',
   '',
-  'Who may call it: **anyone** (no sign-in); **signed in** (any account); **pharmacy:**',
+  'Who may call it: **anyone** (no sign-in); **signed in** (any account); **marketing',
+  'partner** (a marketer account; the README says which also need KSF\'s approval); **pharmacy:**',
   'signed in, inside a pharmacy, holding the permission named (a write also needs a',
   'working plan); **platform:** the Super Admin (`owner`) or a KSF team member whose',
   'role holds the access named (`any` is every team member).',

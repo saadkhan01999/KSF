@@ -406,6 +406,27 @@ describe('the partner portal', () => {
   });
 });
 
+describe('the public website', () => {
+  const app = readFileSync(new URL('../frontend/src/App.tsx', import.meta.url), 'utf8');
+  const chrome = readFileSync(new URL('../frontend/src/components/SiteChrome.tsx', import.meta.url), 'utf8');
+  const insights = readFileSync(new URL('../backend/src/services/insights.ts', import.meta.url), 'utf8');
+  const site = app.slice(app.indexOf('function Public()'));
+  const pages = new Set([...site.slice(0, site.indexOf('</Routes>')).matchAll(/<Route path="([^"]+)"/g)].map(([, path]) => path));
+  const menu = [...chrome.slice(chrome.indexOf('const LINKS'), chrome.indexOf('];', chrome.indexOf('const LINKS'))).matchAll(/to: '([^']+)'/g)].map(([, path]) => path);
+  const footer = [...chrome.slice(chrome.indexOf('function SiteFooter')).matchAll(/<Link to="([^"]+)"/g)].map(([, path]) => path.split('#')[0]);
+  const counted = [...insights.slice(insights.indexOf('SITE_PATHS = ['), insights.indexOf('] as const', insights.indexOf('SITE_PATHS = ['))).matchAll(/'([^']+)'/g)].map(([, path]) => path);
+
+  it('has a page behind every link in the menu and the footer, the page for marketers among them', () => {
+    assert.ok(menu.includes('/marketers'));
+    assert.ok(footer.includes('/marketers'));
+    assert.deepEqual([...menu, ...footer].filter((path) => !pages.has(path)), []);
+  });
+
+  it('counts a visit to every page of the website', () => {
+    assert.deepEqual([...pages].filter((path) => path !== '*' && !counted.includes(path)), []);
+  });
+});
+
 describe('the REST API reference in README.md', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   const listed = new Set([...readme.matchAll(/^\| `(GET|POST|PATCH|PUT|DELETE) (\/api\/v1\/[^`]*)` \|/gm)].map(([, method, path]) => `${method} ${path}`));

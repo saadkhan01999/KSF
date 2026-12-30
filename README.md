@@ -6,7 +6,7 @@ stock, purchasing, prescriptions, customers and accounts in KSF; one platform
 pharmacy, their plans and payments, the shared medicine directory, and the
 support requests they raise.
 
-**Version 2.12.0** · React 18 + TypeScript · Express 5 + TypeScript · MongoDB 7
+**Version 2.12.1** · React 18 + TypeScript · Express 5 + TypeScript · MongoDB 7
 
 ---
 
@@ -379,6 +379,7 @@ added without a line here.
 | `GET /api/v1/public/brand` | Anyone | The business details for the website footer and invoices, and the edition |
 | `GET /api/v1/public/plans` | Anyone | The plans on sale, with prices, limits and features (what the pricing page shows) |
 | `GET /api/v1/public/referral/:code` | Anyone | Check a referral code before sign-up |
+| `GET /api/v1/public/partner-programme` | Anyone | The partner programme's commission tiers, monthly bonuses, hold and trial length (what the page for marketers shows) |
 | `POST /api/v1/public/visit` | Anyone | Count a website visit for the Super Admin's traffic figures: the page and the referring site, once a day per browser, with no cookie and no address kept (bots and unknown pages ignored; 60 a minute per address) |
 | `GET /api/v1/register/state` | Anyone | The sign-up in progress in this browser |
 | `POST /api/v1/register/start` | Anyone | Start a sign-up: name, e-mail, password, mobile; a code is e-mailed (and returned as testCode when SHOW_SIGNUP_CODE is on) |
@@ -936,7 +937,7 @@ Stripe (`docs/PAYMENTS.md`).
 in it such as `ksf-x86j-6xq7t510v-ssam1.vercel.app`: each of those is one
 frozen build and never changes. The version is in the website's footer and in
 `/api/v1/health`, and the platform Overview (and a pharmacy's Settings ›
-System) compares the two: "Website 2.12.0 · Server 2.12.0 — up to date", or
+System) compares the two: "Website 2.12.1 · Server 2.12.1 — up to date", or
 what to do when they differ (on Vercel both deploy together from `main`:
 Vercel › Deployments).
 
